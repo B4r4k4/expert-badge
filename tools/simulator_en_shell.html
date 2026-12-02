@@ -158,6 +158,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .stem .t-en{font-size:16px;line-height:1.7}
 .stem .t-ar{font-size:16px}
 .sub{color:var(--muted)}
+.xar{color:var(--muted);font-family:var(--f-ar);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
 .both .t-ar.sub,.both .t-ar .sub{font-size:15px;line-height:1.8}
 .t-ar.sub{font-family:var(--f-ar)}
 .qtable{margin-top:16px}
@@ -402,16 +403,22 @@ function fmtTime(sec) {
 function fmtDate(ts) { try { return new Intl.DateTimeFormat('en-GB-u-nu-latn-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ts)); } catch (e) { return new Date(ts).toLocaleString(); } }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2600); }
 const L = () => prefs.lang;
-const pvAttrs = () => (L() === 'ar' ? 'lang="ar" dir="rtl"' : 'lang="en" dir="ltr"');
+const QL = () => (prefs.lang === 'enx' ? 'en' : prefs.lang);   // language of stem, options and tables
+const pvAttrs = () => (QL() === 'ar' ? 'lang="ar" dir="rtl"' : 'lang="en" dir="ltr"');
 const letters = () => LET;
 
 // Bilingual block honouring the language mode. In "both", Arabic sits under the English, muted.
 function bi(obj, cls = '') {
   if (!obj) return '';
-  const lang = L(), out = [];
+  const lang = QL(), out = [];
   if (lang !== 'en') out.push(`<div class="${cls} t-ar" lang="ar" dir="rtl">${fmt(obj.ar)}</div>`);
   if (lang !== 'ar') out.push(`<div class="${cls} t-en${lang === 'both' ? ' sub' : ''}" lang="en" dir="ltr">${fmt(obj.en)}</div>`);
   return out.join('');
+}
+// Explanation block: in "enx" (English questions + bilingual explanation) English comes first, Arabic under it.
+function xbi(obj, cls = '') {
+  if (!obj || L() !== 'enx') return bi(obj, cls);
+  return `<div class="${cls} t-en" lang="en" dir="ltr">${fmt(obj.en)}</div><div class="${cls} t-ar xar" lang="ar" dir="rtl">${fmt(obj.ar)}</div>`;
 }
 function domName(id) { const d = DOM[id]; return d ? esc(d.en) : ''; }
 function diffChip(id) { const d = DIFF[id]; return d ? `<span class="chip diff d-${id}">${d.en}</span>` : ''; }
@@ -645,7 +652,7 @@ function startTick() {
 /* ---------- question rendering ---------- */
 function renderTable(t) {
   if (!t || !t.headers) return '';
-  const lang = L();
+  const lang = QL();
   const pri = lang === 'ar' ? 'ar' : 'en', sec = pri === 'en' ? 'ar' : 'en';
   const h = t.headers[pri] || [], he = t.headers.en || [];
   const rows = t.rows[pri] || [], re = t.rows.en || [];
@@ -669,11 +676,11 @@ function explanationHTML(q, perm, chosen, browse) {
   const stLbl = browse ? '' : { ok: '<span class="chip ok">Correct</span>', bad: '<span class="chip bad">Incorrect</span>', skip: '<span class="chip flag">Unanswered</span>' }[st];
   const notes = perm.map((orig, i) => {
     const n = (q.option_notes || [])[orig];
-    return `<li class="${orig === q.answer ? 'ok' : ''}"><span class="ltr">${ls[i]}</span><div>${bi(n)}</div></li>`;
+    return `<li class="${orig === q.answer ? 'ok' : ''}"><span class="ltr">${ls[i]}</span><div>${xbi(n)}</div></li>`;
   }).join('');
   return `<section class="expl" aria-label="Explanation">
     <div class="verdict">${stLbl}<span>Correct answer: <b>${ls[disp]}</b></span></div>
-    <div><h5>Explanation</h5><div class="body">${bi(q.explanation)}</div></div>
+    <div><h5>Explanation</h5><div class="body">${xbi(q.explanation)}</div></div>
     <div><h5>Why each option is right or wrong</h5><ol class="notes">${notes}</ol></div>
     <div><h5>References &amp; sources</h5><ul class="refs">${(q.refs || []).map(refItem).join('')}</ul></div>
   </section>`;
@@ -698,7 +705,7 @@ function questionHTML(q, perm, chosen, opts) {
   }).join('');
   const tags = opts.tags ? `<div class="qtags"><span class="chip">${domName(q.domain)}</span>${diffChip(q.difficulty)}<span class="chip">§${esc(q.section)}</span></div>` : '';
   return `${opts.head || ''}${tags ? `<div style="margin-bottom:12px">${tags}</div>` : ''}
-    <div class="stem ${L() === 'both' ? 'both' : ''}">${bi(q.stem)}</div>
+    <div class="stem ${QL() === 'both' ? 'both' : ''}">${bi(q.stem)}</div>
     ${renderTable(q.table)}
     <fieldset class="opts" role="radiogroup"><legend>Select one answer</legend>${options}</fieldset>
     ${reveal && opts.explain !== false ? explanationHTML(q, perm, chosen, opts.browse) : ''}`;
@@ -706,7 +713,7 @@ function questionHTML(q, perm, chosen, opts) {
 
 /* ---------- views ---------- */
 function langSeg(id) {
-  const o = [['en', 'English'], ['ar', 'Arabic'], ['both', 'English + Arabic']];
+  const o = [['en', 'English'], ['ar', 'Arabic'], ['both', 'English + Arabic'], ['enx', 'English + Arabic explanation']];
   return `<div class="seg" role="radiogroup" aria-label="Question language">${o.map(([v, t]) => `<label><input type="radio" name="${id}" value="${v}" ${L() === v ? 'checked' : ''} data-act="lang">${t}</label>`).join('')}</div>`;
 }
 function topbar() {
@@ -838,7 +845,7 @@ function bankView() {
   const per = 25, pages = Math.max(1, Math.ceil(list.length / per));
   f.page = Math.min(f.page, pages - 1);
   const slice = list.slice(f.page * per, f.page * per + per);
-  const items = slice.map(x => `<details class="rq" data-qid="${esc(x.id)}"><summary><span class="idx">${esc(x.id)}</span><span class="pv" ${pvAttrs()}>${esc(L() === 'ar' ? x.stem.ar : x.stem.en)}</span><span class="row" style="gap:6px">${diffChip(x.difficulty)}<span class="chip">D${x.domain}</span></span></summary><div class="inner" data-lazy="1"></div></details>`).join('');
+  const items = slice.map(x => `<details class="rq" data-qid="${esc(x.id)}"><summary><span class="idx">${esc(x.id)}</span><span class="pv" ${pvAttrs()}>${esc(QL() === 'ar' ? x.stem.ar : x.stem.en)}</span><span class="row" style="gap:6px">${diffChip(x.difficulty)}<span class="chip">D${x.domain}</span></span></summary><div class="inner" data-lazy="1"></div></details>`).join('');
   return `<section style="padding-top:26px;display:grid;gap:14px">
     <div class="sec-h"><h2>Question bank</h2><span>${nf(list.length)} of ${nf(BANK.length)} questions</span></div>
     <div class="filters">
@@ -870,7 +877,7 @@ function overallReport() {
   const domRows = domList.map(d => { const [c, n] = dom[d.id], p = pc(c, n); return `<tr><td class="dname">${domName(d.id, true)}${domList.length > 1 && weakest && d.id === weakest.id ? ' <span class="chip bad">weakest</span>' : ''}</td><td class="n">${nf(c)} / ${nf(n)}</td><td style="min-width:90px"><div class="bar"><i style="width:${p}%"></i></div></td><td class="n">${p}%</td></tr>`; }).join('');
   const difRows = DIFFS.filter(d => dif[d.id] && dif[d.id][1]).map(d => { const [c, n] = dif[d.id], p = pc(c, n); return `<tr><td>${diffChip(d.id)}</td><td class="n">${nf(c)} / ${nf(n)}</td><td style="min-width:90px"><div class="bar"><i style="width:${p}%"></i></div></td><td class="n">${p}%</td></tr>`; }).join('');
   const missed = missedList();
-  const missedHTML = missed.length ? `<div class="rlist">${missed.slice(0, 10).map(m => { const q = BY_ID.get(m.id); return `<details class="rq" data-qid="${esc(m.id)}"><summary><span class="idx">${esc(m.id)}</span><span class="pv" ${pvAttrs()}>${esc(L() === 'ar' ? q.stem.ar : q.stem.en)}</span><span class="row" style="gap:6px"><span class="chip bad">wrong ${nf(m.bad)} of ${nf(m.ok + m.bad)}</span>${diffChip(q.difficulty)}</span></summary><div class="inner" data-lazy="1"></div></details>`; }).join('')}</div>
+  const missedHTML = missed.length ? `<div class="rlist">${missed.slice(0, 10).map(m => { const q = BY_ID.get(m.id); return `<details class="rq" data-qid="${esc(m.id)}"><summary><span class="idx">${esc(m.id)}</span><span class="pv" ${pvAttrs()}>${esc(QL() === 'ar' ? q.stem.ar : q.stem.en)}</span><span class="row" style="gap:6px"><span class="chip bad">wrong ${nf(m.bad)} of ${nf(m.ok + m.bad)}</span>${diffChip(q.difficulty)}</span></summary><div class="inner" data-lazy="1"></div></details>`; }).join('')}</div>
       <div><button class="btn primary sm" data-act="drill">Practise the questions you got wrong (${nf(Math.min(20, missed.length))})</button></div>` : '<div class="muted">You have not got any question wrong yet.</div>';
   const shown = st.slice(-30);
   return `<section style="padding-top:26px;display:grid;gap:18px">
@@ -932,7 +939,7 @@ function examView() {
       <div class="xtools">
         <span class="timer" id="timer" role="timer" aria-live="off">--:--</span>
         <button class="btn sm maptoggle" data-act="map">Question map</button>
-        <button class="btn sm" data-act="cyclelang" title="Switch language">${{ ar: 'AR', en: 'EN', both: 'EN + AR' }[L()]}</button>
+        <button class="btn sm" data-act="cyclelang" title="Switch language">${{ ar: 'AR', en: 'EN', both: 'EN + AR', enx: 'EN + AR expl.' }[L()]}</button>
         <button class="btn sm danger" data-act="toreview"><span>Finish</span><span class="wide">&nbsp;&amp; submit</span></button>
       </div>
     </div></header>
@@ -1090,7 +1097,7 @@ function reviewList(qs) {
   return items.map(({ q, k }) => {
     const a = r.ans[q.id];
     const st = a === undefined ? '<span class="chip flag">Unanswered</span>' : (a === q.answer ? '<span class="chip ok">✓ Correct</span>' : '<span class="chip bad">✗ Incorrect</span>');
-    return `<details class="rq" data-k="${k}"><summary><span class="idx">#${k + 1}</span><span class="pv" ${pvAttrs()}>${esc(L() === 'ar' ? q.stem.ar : q.stem.en)}</span><span class="row" style="gap:6px">${st}${diffChip(q.difficulty)}</span></summary><div class="inner" data-lazy="1"></div></details>`;
+    return `<details class="rq" data-k="${k}"><summary><span class="idx">#${k + 1}</span><span class="pv" ${pvAttrs()}>${esc(QL() === 'ar' ? q.stem.ar : q.stem.en)}</span><span class="row" style="gap:6px">${st}${diffChip(q.difficulty)}</span></summary><div class="inner" data-lazy="1"></div></details>`;
   }).join('');
 }
 
@@ -1129,7 +1136,7 @@ function onAction(el, ev) {
     case 'diff': setPref('diff', el.value); rerenderKeepScroll(); break;
     case 'mode': setPref('mode', el.value); rerenderKeepScroll(); break;
     case 'lang': setPref('lang', el.value); if (view === 'exam' && S) renderQuestion(); else rerenderKeepScroll(); break;
-    case 'cyclelang': { const order = ['en', 'ar', 'both']; setPref('lang', order[(order.indexOf(L()) + 1) % 3]); el.textContent = { ar: 'AR', en: 'EN', both: 'EN + AR' }[L()]; renderQuestion(); break; }
+    case 'cyclelang': { const order = ['en', 'ar', 'both', 'enx']; setPref('lang', order[(order.indexOf(L()) + 1) % 4]); el.textContent = { ar: 'AR', en: 'EN', both: 'EN + AR', enx: 'EN + AR expl.' }[L()]; renderQuestion(); break; }
     case 'flagopt': setPref(el.dataset.k, el.checked); break;
     case 'dom': { const id = Number(el.value); const s = new Set(prefs.domains); if (el.checked) s.add(id); else s.delete(id); setPref('domains', DOMAINS.map(d => d.id).filter(x => s.has(x))); rerenderKeepScroll(); break; }
     case 'start': if (S) { toast('Finish or discard the current session first'); return; } newSession(Object.assign({}, prefs)); break;
