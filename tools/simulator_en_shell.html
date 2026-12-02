@@ -253,10 +253,23 @@ details.rq .inner{padding:16px 18px 20px}
 .reflist .rt{font-weight:600;font-size:14px}
 .reflist .rm{font-size:12.5px;color:var(--muted)}
 .confirm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--bad-soft);border-radius:8px;padding:12px 14px}
+.pctbig{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:8px;background:var(--accent-soft)}
+.pctbig b{font-family:var(--f-mono);font-size:46px;line-height:1;font-weight:600}
+.pctbig span{font-size:13.5px}
+.insights{display:grid;gap:12px}
+.insights ul{margin:0;padding-inline-start:20px;display:grid;gap:7px;font-size:14.5px}
+.rep2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+.trend svg{width:100%;height:auto;display:block}
+.trend .gl{stroke:var(--line);stroke-width:1}
+.trend .avg{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
+.trend text{fill:var(--muted);font-size:11px;font-family:var(--f-mono)}
+.trend .bx{fill:var(--accent)}
+.trend .col:hover .bx{opacity:.7}
+.trend .hit{fill:transparent}
 .toast{position:fixed;inset-inline:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:30}
 
 @media (max-width:980px){
-  .hero,.setup,.res-head{grid-template-columns:minmax(0,1fr)}
+  .hero,.setup,.res-head,.rep2{grid-template-columns:minmax(0,1fr)}
   .xgrid{grid-template-columns:minmax(0,1fr)}
   .mappane{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(340px,88vw);max-height:none;border-radius:0;z-index:20;transform:translateX(-105%);transition:transform .2s;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));padding-inline-start:max(16px,env(safe-area-inset-left,0px))}
   .mappane.open{transform:none}
@@ -298,7 +311,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
   del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } }
 };
-const K = { prefs: 'aiexam.v1.prefs.en', session: 'aiexam.v1.session', history: 'aiexam.v1.history', seen: 'aiexam.v1.seen' };
+const K = { prefs: 'aiexam.v1.prefs.en', session: 'aiexam.v1.session', history: 'aiexam.v1.history', seen: 'aiexam.v1.seen', stats: 'aiexam.v1.stats', qstats: 'aiexam.v1.qstats', last: 'aiexam.v1.last' };
 const readJSON = id => { try { return JSON.parse($(id).textContent); } catch (e) { return null; } };
 
 const BANK = readJSON('#bank-data') || [];
@@ -333,6 +346,18 @@ const REF_TYPES = [
   ['official', 'Official Saudi documents'], ['standard', 'International standards & frameworks'], ['docs', 'Technical documentation & guides'],
   ['book', 'Reference books'], ['paper', 'Peer-reviewed papers'], ['memo', 'The memo']
 ];
+const TR = {
+  oldest: 'Oldest', newest: 'Newest',
+  trendTip: (d, p, c, n, sc) => `${d} — ${p}% (${c}/${n}) · score ${sc}`,
+  trendAria: (n, avg) => `Percentage correct in the last ${n} sessions; average ${avg}%`,
+  insAnswered: (a, n, c, acc) => `You answered ${a} of ${n} questions and ${c} were correct, so your accuracy on the questions you answered was ${acc}%.`,
+  insUp: (d, p) => `Up ${d} percentage points on your previous session (${p}%).`,
+  insDown: (d, p) => `Down ${d} percentage points on your previous session (${p}%).`,
+  insSame: p => `Same as your previous session (${p}%).`,
+  insAvg: (k, p) => `Your average across earlier sessions (${k}): ${p}%.`,
+  insFirst: 'This is the first session in your history; later sessions will be compared with it.',
+  insDoms: (b, bp, w, wp) => `Strongest domain: ${esc(b.en)} (${bp}%). Weakest: ${esc(w.en)} (${wp}%) — review that one first.`
+};
 const LET = ['A', 'B', 'C', 'D'];
 const pl = (n, one, many = one + 's') => (n === 1 ? one : many);
 // Hide the Arabic gloss that the data attaches to the memo's issuer.
@@ -404,26 +429,27 @@ function planCounts(cfg) {
   return { N, want, doms, pools, alloc, total, capped: N < want };
 }
 function maxFeasible(cfg) { return planCounts(Object.assign({}, cfg, { count: BANK.length })).N; }
-function pickFrom(pool, k, seen) {
+function pickFrom(pool, k, seen, last) {     // never-seen first, then the ones seen longest ago
   const a = shuffle(pool.slice());
-  a.sort((x, y) => (seen[x.id] || 0) - (seen[y.id] || 0));
+  last = last || {};
+  a.sort((x, y) => ((seen[x.id] || 0) - (seen[y.id] || 0)) || ((last[x.id] || 0) - (last[y.id] || 0)));
   return a.slice(0, k);
 }
 function selectQuestions(cfg) {
   const plan = planCounts(cfg);
-  const seen = cfg.unseen ? store.get(K.seen, {}) : {};
+  const seen = store.get(K.seen, {}), last = store.get(K.last, {});   // always on: earlier sessions are not repeated while unseen questions remain
   let chosen = [];
   plan.doms.forEach((d, i) => {
     const n = plan.alloc[i];
     if (!n) return;
-    if (cfg.diff !== 'mixed') { chosen = chosen.concat(pickFrom(poolFor(d.id, cfg.diff), n, seen)); return; }
+    if (cfg.diff !== 'mixed') { chosen = chosen.concat(pickFrom(poolFor(d.id, cfg.diff), n, seen, last)); return; }
     const keys = ['easy', 'medium', 'hard', 'very_hard'];
     const want = allocate(n, keys.map(k => MIX[k]));
     let got = [];
-    keys.forEach((k, j) => { got = got.concat(pickFrom(poolFor(d.id, k), want[j], seen)); });
+    keys.forEach((k, j) => { got = got.concat(pickFrom(poolFor(d.id, k).filter(q => !seen[q.id]), want[j], seen, last)); });
     if (got.length < n) {
       const have = new Set(got.map(q => q.id));
-      got = got.concat(pickFrom(poolFor(d.id, 'mixed').filter(q => !have.has(q.id)), n - got.length, seen));
+      got = got.concat(pickFrom(poolFor(d.id, 'mixed').filter(q => !have.has(q.id)), n - got.length, seen, last));
     }
     chosen = chosen.concat(got);
   });
@@ -458,7 +484,76 @@ function computeResult(sess) {
   return { score, correct, answered, n: qs.length, byDomain, byDiff, pass: score >= sess.cfg.pass };
 }
 
+/* ---------- cumulative stats: one compact line per session (not capped like the 40-session history) ---------- */
+const pc = (c, n) => (n ? Math.round(100 * c / n) : 0);
+const sumBy = (arr, k) => arr.reduce((s, x) => s + (Number(x[k]) || 0), 0);
+function summarize(rec) {
+  const dom = {}, dif = {};
+  (rec.byDomain || []).forEach(d => { dom[d.id] = [d.c, d.n]; });
+  DIFFS.forEach(d => { const x = (rec.byDiff || {})[d.id]; if (x && x.n) dif[d.id] = [x.c, x.n]; });
+  return { id: rec.id, date: rec.date, mode: (rec.cfg || {}).mode, n: rec.n, c: rec.correct, a: rec.answered, score: rec.score, used: rec.used || 0, dom, dif };
+}
+function tallyQs(qst, rec) {
+  (rec.qids || []).forEach(id => {
+    const q = BY_ID.get(id); if (!q) return;
+    const t = qst[id] || (qst[id] = [0, 0]);
+    if ((rec.ans || {})[id] === q.answer) t[0]++; else t[1]++;
+  });
+}
+function loadStats() {                         // oldest first; the first run rebuilds it from the saved history
+  let st = store.get(K.stats, null);
+  if (!Array.isArray(st)) {
+    const hist = store.get(K.history, []).slice().reverse();
+    st = hist.map(summarize);
+    const qst = {}; hist.forEach(h => tallyQs(qst, h));
+    store.set(K.stats, st); store.set(K.qstats, qst);
+  }
+  return st;
+}
+function recordStats(rec) {
+  const st = loadStats();
+  st.push(summarize(rec));
+  store.set(K.stats, st.slice(-1000));
+  const qst = store.get(K.qstats, {}); tallyQs(qst, rec); store.set(K.qstats, qst);
+}
+function missedList() {
+  const qst = store.get(K.qstats, {});
+  return Object.entries(qst).filter(([id, t]) => t[1] > 0 && BY_ID.has(id))
+    .map(([id, t]) => ({ id, ok: t[0], bad: t[1] }))
+    .sort((a, b) => b.bad - a.bad || b.bad / (b.ok + b.bad) - a.bad / (a.ok + a.bad));
+}
+function aggregate(st, key) {                  // sums the per-session [correct, total] pairs of 'dom' or 'dif'
+  const out = {};
+  st.forEach(x => Object.entries(x[key] || {}).forEach(([id, [c, n]]) => { const t = out[id] || (out[id] = [0, 0]); t[0] += c; t[1] += n; }));
+  return out;
+}
+// Column chart of the correct-answer percentage per session (oldest on the left).
+function trendSVG(st, avg) {
+  const W = 640, H = 190, padL = 34, padR = 8, padT = 12, padB = 26, ih = H - padT - padB, iw = W - padL - padR;
+  const n = st.length, step = iw / n, bw = Math.max(3, Math.min(24, step * 0.62));
+  const y = v => padT + ih * (1 - v / 100);
+  let g = '';
+  [0, 25, 50, 75, 100].forEach(v => { g += `<line class="gl" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`; });
+  const bars = st.map((x, i) => {
+    const p = pc(x.c, x.n), cx = padL + step * i + step / 2, x0 = cx - bw / 2, top = y(p), base = y(0), r = Math.min(4, bw / 2, base - top);
+    const path = base - top < 0.5 ? '' : `<path class="bx" d="M${x0},${base}V${top + r}Q${x0},${top} ${x0 + r},${top}H${x0 + bw - r}Q${x0 + bw},${top} ${x0 + bw},${top + r}V${base}Z"/>`;
+    return `<g class="col"><title>${esc(TR.trendTip(fmtDate(x.date), p, x.c, x.n, x.score))}</title>${path}<rect class="hit" x="${padL + step * i}" y="${padT}" width="${step}" height="${ih}"/></g>`;
+  }).join('');
+  const ay = y(avg);
+  const avgLine = `<line class="avg" x1="${padL}" x2="${W - padR}" y1="${ay}" y2="${ay}"/>`;
+  const axis = `<text x="${padL}" y="${H - 6}" text-anchor="start">${TR.oldest}</text><text x="${W - padR}" y="${H - 6}" text-anchor="end">${TR.newest}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(TR.trendAria(n, avg))}" direction="ltr">${g}${bars}${avgLine}${axis}</svg>`;
+}
+
 /* ---------- session lifecycle ---------- */
+function markSeen(sess) {                     // questions count as seen once a session starts, even if it is never submitted
+  if (!sess || sess.marked) return;
+  const seen = store.get(K.seen, {}), last = store.get(K.last, {}), t = sess.created || Date.now();
+  sess.qids.forEach(id => { seen[id] = (seen[id] || 0) + 1; last[id] = t; });
+  store.set(K.seen, seen); store.set(K.last, last);
+  sess.marked = true;
+}
+function unseenCount() { const s = store.get(K.seen, {}); return BANK.filter(q => !s[q.id]).length; }
 function newSession(cfg, fixedIds) {
   let qs;
   if (fixedIds) qs = shuffle(fixedIds.map(id => BY_ID.get(id)).filter(Boolean));
@@ -473,6 +568,7 @@ function newSession(cfg, fixedIds) {
     ans: {}, flags: {}, checked: {}, cur: 0,
     deadline: cfg.minutes > 0 ? now + cfg.minutes * 60000 : 0
   };
+  markSeen(S);
   store.set(K.session, S);
   submitArmed = false;
   view = 'exam';
@@ -511,12 +607,11 @@ function submitExam(auto) {
   const res = computeResult(S);
   const used = S.deadline ? Math.min(now, S.deadline) - S.created : now - S.created;
   const rec = Object.assign({ id: S.id, date: now, cfg: S.cfg, qids: S.qids, perms: S.perms, ans: S.ans, flags: S.flags, used, auto: !!auto }, res);
+  recordStats(rec);
   const hist = store.get(K.history, []);
   hist.unshift(rec);
   store.set(K.history, hist.slice(0, 40));
-  const seen = store.get(K.seen, {});
-  S.qids.forEach(id => { seen[id] = (seen[id] || 0) + 1; });
-  store.set(K.seen, seen);
+  markSeen(S);                                 // only sessions started before this change are still unmarked
   if (S.plan) reportToPlanner(S.plan, rec);
   store.del(K.session);
   S = null;
@@ -700,7 +795,7 @@ function setupView() {
             <input class="inp num" id="f-pass" type="number" min="0" max="1000" step="10" value="${prefs.pass}" data-act="pass">
             <span class="hint">A default for practice; the reference does not state an official pass mark.</span></label>
           <label class="check"><input type="checkbox" id="f-shuffle" ${prefs.shuffle ? 'checked' : ''} data-act="flagopt" data-k="shuffle"><span>Shuffle the option order in each session</span></label>
-          <label class="check"><input type="checkbox" id="f-unseen" ${prefs.unseen ? 'checked' : ''} data-act="flagopt" data-k="unseen"><span>Prefer questions you have not seen before</span></label>
+          <label class="check"><input type="checkbox" id="f-unseen" checked disabled><span>Questions from earlier sessions are not repeated while unseen ones remain (${nf(unseenCount())} of ${nf(BANK.length)} not seen yet)</span></label>
           <label class="check"><input type="checkbox" id="f-tags" ${prefs.showTags ? 'checked' : ''} data-act="flagopt" data-k="showTags"><span>Show domain and difficulty during the session</span></label>
           <div class="field"><span class="lbl">Domains included</span><div class="doms">
             ${DOMAINS.map(d => `<label class="check"><input type="checkbox" id="f-d${d.id}" value="${d.id}" ${prefs.domains.includes(d.id) ? 'checked' : ''} data-act="dom"><span>${d.id}. ${esc(d.ar)}</span></label>`).join('')}
@@ -757,14 +852,61 @@ function bankView() {
     ${pages > 1 ? `<div class="pager"><button class="btn sm" data-act="bpage" data-d="-1" ${f.page === 0 ? 'disabled' : ''}>Previous</button><span class="mono">${f.page + 1} / ${pages}</span><button class="btn sm" data-act="bpage" data-d="1" ${f.page >= pages - 1 ? 'disabled' : ''}>Next</button></div>` : ''}
   </section>`;
 }
+function overallReport() {
+  const st = loadStats();
+  if (!st.length) return '';
+  const N = sumBy(st, 'n'), C = sumBy(st, 'c'), A = sumBy(st, 'a'), pct = pc(C, N);
+  const avgScore = Math.round(sumBy(st, 'score') / st.length), best = Math.max(...st.map(x => x.score || 0));
+  const last = st.slice(-5), prev = st.slice(-10, -5);
+  let trend = '';
+  if (prev.length) {
+    const d = pc(sumBy(last, 'c'), sumBy(last, 'n')) - pc(sumBy(prev, 'c'), sumBy(prev, 'n'));
+    trend = d > 0 ? `<span class="chip ok">↑ ${d} pts</span>` : d < 0 ? `<span class="chip bad">↓ ${-d} pts</span>` : '<span class="chip">no change</span>';
+    trend = `<div class="muted" style="font-size:13.5px">Last ${last.length} sessions vs the ${prev.length} before them: ${trend}</div>`;
+  }
+  const dom = aggregate(st, 'dom'), dif = aggregate(st, 'dif');
+  const domList = DOMAINS.filter(d => dom[d.id] && dom[d.id][1]);
+  const weakest = domList.slice().sort((a, b) => dom[a.id][0] / dom[a.id][1] - dom[b.id][0] / dom[b.id][1])[0];
+  const domRows = domList.map(d => { const [c, n] = dom[d.id], p = pc(c, n); return `<tr><td class="dname">${domName(d.id, true)}${domList.length > 1 && weakest && d.id === weakest.id ? ' <span class="chip bad">weakest</span>' : ''}</td><td class="n">${nf(c)} / ${nf(n)}</td><td style="min-width:90px"><div class="bar"><i style="width:${p}%"></i></div></td><td class="n">${p}%</td></tr>`; }).join('');
+  const difRows = DIFFS.filter(d => dif[d.id] && dif[d.id][1]).map(d => { const [c, n] = dif[d.id], p = pc(c, n); return `<tr><td>${diffChip(d.id)}</td><td class="n">${nf(c)} / ${nf(n)}</td><td style="min-width:90px"><div class="bar"><i style="width:${p}%"></i></div></td><td class="n">${p}%</td></tr>`; }).join('');
+  const missed = missedList();
+  const missedHTML = missed.length ? `<div class="rlist">${missed.slice(0, 10).map(m => { const q = BY_ID.get(m.id); return `<details class="rq" data-qid="${esc(m.id)}"><summary><span class="idx">${esc(m.id)}</span><span class="pv" ${pvAttrs()}>${esc(L() === 'ar' ? q.stem.ar : q.stem.en)}</span><span class="row" style="gap:6px"><span class="chip bad">wrong ${nf(m.bad)} of ${nf(m.ok + m.bad)}</span>${diffChip(q.difficulty)}</span></summary><div class="inner" data-lazy="1"></div></details>`; }).join('')}</div>
+      <div><button class="btn primary sm" data-act="drill">Practise the questions you got wrong (${nf(Math.min(20, missed.length))})</button></div>` : '<div class="muted">You have not got any question wrong yet.</div>';
+  const shown = st.slice(-30);
+  return `<section style="padding-top:26px;display:grid;gap:18px">
+    <div class="sec-h" style="margin:0"><h2>Overall report for all sessions</h2><span>Calculated from ${nf(st.length)} ${st.length === 1 ? 'session' : 'sessions'} saved in this browser</span></div>
+    <div class="facts">
+      <div><b>${pct}%</b><span>overall correct answers</span></div>
+      <div><b>${nf(C)} / ${nf(N)}</b><span>correct of all questions</span></div>
+      <div><b>${nf(st.length)}</b><span>sessions completed</span></div>
+      <div><b>${nf(avgScore)}</b><span>average score (of 1000)</span></div>
+      <div><b>${nf(best)}</b><span>best score</span></div>
+      <div><b>${fmtTime(sumBy(st, 'used') / 1000)}</b><span>total practice time</span></div>
+    </div>
+    <div class="card trend" style="display:grid;gap:10px">
+      <div class="sec-h" style="margin:0"><h3>Percentage correct per session</h3><span>${shown.length < st.length ? `last ${nf(shown.length)} sessions · ` : ''}dashed line = your average, ${pct}%</span></div>
+      ${trendSVG(shown, pct)}
+      ${trend}
+      ${A < N ? `<div class="muted" style="font-size:13.5px">Unanswered questions count as incorrect; you left ${nf(N - A)} unanswered across all sessions.</div>` : ''}
+    </div>
+    <div class="rep2">
+      <div><div class="sec-h"><h3>Cumulative performance by domain</h3></div>
+        <div class="tblwrap"><table class="t"><thead><tr><th>Domain</th><th class="n">Correct</th><th></th><th class="n">%</th></tr></thead><tbody>${domRows}</tbody></table></div></div>
+      <div><div class="sec-h"><h3>Cumulative performance by difficulty</h3></div>
+        <div class="tblwrap"><table class="t"><thead><tr><th>Level</th><th class="n">Correct</th><th></th><th class="n">%</th></tr></thead><tbody>${difRows}</tbody></table></div></div>
+    </div>
+    <div style="display:grid;gap:10px"><div class="sec-h" style="margin:0"><h3>Most-missed questions</h3><span>Open a question to see the correct answer and explanation</span></div>${missedHTML}</div>
+  </section>`;
+}
 function historyView() {
   const hist = store.get(K.history, []);
-  if (!hist.length) return `<section style="padding-top:26px"><div class="sec-h"><h2>Session history</h2></div><div class="empty">You have not completed any sessions yet. Start one from ‘Session setup’ and the results will appear here.</div></section>`;
-  const rows = hist.map((h, i) => `<tr><td>${esc(fmtDate(h.date))}</td><td>${h.cfg.mode === 'practice' ? 'Practice' : 'Exam'}</td><td class="n">${nf(h.n)}</td><td>${h.cfg.diff === 'mixed' ? 'Mixed' : (DIFF[h.cfg.diff] || {}).ar || ''}</td><td class="n"><b>${nf(h.score)}</b></td><td>${h.pass ? '<span class="chip ok">Passed</span>' : '<span class="chip bad">Not passed</span>'}</td><td class="n">${fmtTime(h.used / 1000)}</td><td><button class="btn sm" data-act="openhist" data-i="${i}">View</button></td></tr>`).join('');
-  return `<section style="padding-top:26px;display:grid;gap:12px">
-    <div class="sec-h"><h2>Session history</h2><span>Stored in this browser only</span></div>
-    <div class="tblwrap"><table class="t"><thead><tr><th>Date</th><th>Mode</th><th class="n">Questions</th><th>Difficulty</th><th class="n">Score</th><th>Result</th><th class="n">Time</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div><button class="btn danger sm" data-act="clearhist">Clear history and seen-question record</button></div>
+  const report = overallReport();
+  if (!hist.length && !report) return `<section style="padding-top:26px"><div class="sec-h"><h2>Session history</h2></div><div class="empty">You have not completed any sessions yet. Start one from ‘Session setup’ and its results and the overall report will appear here.</div></section>`;
+  const rows = hist.map((h, i) => `<tr><td>${esc(fmtDate(h.date))}</td><td>${h.cfg.mode === 'practice' ? 'Practice' : 'Exam'}</td><td class="n">${nf(h.n)}</td><td>${h.cfg.diff === 'mixed' ? 'Mixed' : (DIFF[h.cfg.diff] || {}).en || ''}</td><td class="n"><b>${pc(h.correct, h.n)}%</b> <span class="muted">(${nf(h.correct)}/${nf(h.n)})</span></td><td class="n"><b>${nf(h.score)}</b></td><td>${h.pass ? '<span class="chip ok">Passed</span>' : '<span class="chip bad">Not passed</span>'}</td><td class="n">${fmtTime(h.used / 1000)}</td><td><button class="btn sm" data-act="openhist" data-i="${i}">Report</button></td></tr>`).join('');
+  return `${report}<section style="padding-top:26px;display:grid;gap:12px">
+    <div class="sec-h"><h2>Session history</h2><span>Last 40 sessions · stored in this browser only</span></div>
+    ${hist.length ? `<div class="tblwrap"><table class="t"><thead><tr><th>Date</th><th>Mode</th><th class="n">Questions</th><th>Difficulty</th><th class="n">Correct</th><th class="n">Score</th><th>Result</th><th class="n">Time</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    <div><button class="btn danger sm" data-act="clearhist">Clear history, reports and seen-question record</button></div>
   </section>`;
 }
 function refsView() {
@@ -864,6 +1006,22 @@ function reviewView() {
 }
 
 /* ---------- results ---------- */
+function sessionInsights(r) {
+  const st = loadStats(), i = st.findIndex(x => x.id === r.id), pct = pc(r.correct, r.n), out = [];
+  out.push(TR.insAnswered(r.answered, r.n, r.correct, pc(r.correct, r.answered)));
+  if (i > 0) {
+    const prev = st[i - 1], pp = pc(prev.c, prev.n), d = pct - pp;
+    out.push(d > 0 ? TR.insUp(d, pp) : d < 0 ? TR.insDown(-d, pp) : TR.insSame(pp));
+    const before = st.slice(0, i);
+    out.push(TR.insAvg(before.length, pc(sumBy(before, 'c'), sumBy(before, 'n'))));
+  } else if (i === 0) out.push(TR.insFirst);
+  const doms = r.byDomain.map(d => Object.assign({ p: d.c / d.n }, d)).sort((a, b) => b.p - a.p || b.n - a.n);
+  if (doms.length > 1) {
+    const best = doms[0], worst = doms[doms.length - 1];
+    if (best.p > worst.p) out.push(TR.insDoms(DOM[best.id], pc(best.c, best.n), DOM[worst.id], pc(worst.c, worst.n)));
+  }
+  return out;
+}
 function resultsView() {
   const r = R, cfg = r.cfg;
   const pct = r.n ? Math.round(100 * r.correct / r.n) : 0;
@@ -878,12 +1036,13 @@ function resultsView() {
     <main class="wrap">
       <section class="res-head">
         <div class="card scorebox">
+          <div class="pctbig"><b>${pct}%</b><span><b style="font-size:15px">Correct answers</b><br><span class="muted">${nf(r.correct)} of ${nf(r.n)} questions correct</span></span></div>
           <div class="muted" style="font-size:13.5px">Score weighted by domain</div>
           <div class="score">${nf(r.score)}<small> / 1000</small></div>
           <div class="scale" aria-hidden="true"><i style="width:${r.score / 10}%"></i><span class="passline" style="inset-inline-start:${passPos}%"></span><span class="passlbl" style="inset-inline-start:${passPos}%">${cfg.pass}</span></div>
           <div class="verdict-big" style="margin-top:14px">${r.pass ? '<span class="st-ok">You reached the pass mark</span>' : '<span class="st-bad">You did not reach the pass mark</span>'} <span class="muted" style="font-size:14px;font-family:var(--f-en)">(default ${cfg.pass})</span></div>
           <div class="statgrid">
-            <div><b>${r.correct}/${r.n}</b><span>correct (${pct}%)</span></div>
+            <div><b>${r.answered - r.correct}</b><span>incorrect</span></div>
             <div><b>${r.n - r.answered}</b><span>unanswered</span></div>
             <div><b>${fmtTime(r.used / 1000)}</b><span>time used</span></div>
           </div>
@@ -898,6 +1057,13 @@ function resultsView() {
           <tfoot><tr><td>Total</td><td class="n">${r.correct} / ${r.n}</td><td class="n">${nf(r.score)} / 1000</td><td></td><td class="n">${pct}%</td></tr></tfoot></table></div></div>
           <div><div class="sec-h"><h2>Performance by difficulty</h2></div>
           <div class="tblwrap"><table class="t"><thead><tr><th>Level</th><th class="n">Correct</th><th></th><th class="n">%</th></tr></thead><tbody>${diffRows}</tbody></table></div></div>
+        </div>
+      </section>
+      <section style="padding-top:22px">
+        <div class="card insights">
+          <div class="sec-h" style="margin:0"><h2>Session report</h2><span>Compared with your earlier sessions in this browser</span></div>
+          <ul>${sessionInsights(r).map(t => `<li>${t}</li>`).join('')}</ul>
+          <div class="row"><button class="btn sm" data-act="tab" data-tab="history">Overall report for all sessions</button></div>
         </div>
       </section>
       <section style="padding-top:28px;display:grid;gap:12px">
@@ -999,7 +1165,13 @@ function onAction(el, ev) {
     case 'rfilter': reviewFilter = el.value; $('#rlist').innerHTML = reviewList(R.qids.map((id, k) => ({ q: BY_ID.get(id), k })).filter(x => x.q)); break;
     case 'rdom': reviewDomain = Number(el.value); $('#rlist').innerHTML = reviewList(R.qids.map((id, k) => ({ q: BY_ID.get(id), k })).filter(x => x.q)); break;
     case 'openhist': { const h = store.get(K.history, [])[Number(el.dataset.i)]; if (h) { R = h; reviewFilter = 'all'; reviewDomain = 0; view = 'results'; render(); window.scrollTo(0, 0); } break; }
-    case 'clearhist': if (el.dataset.armed) { store.del(K.history); store.del(K.seen); render(); toast('History cleared'); } else { el.dataset.armed = '1'; el.textContent = 'Click again to confirm'; } break;
+    case 'clearhist': if (el.dataset.armed) { store.del(K.history); store.del(K.seen); store.del(K.last); store.del(K.stats); store.del(K.qstats); render(); toast('History cleared'); } else { el.dataset.armed = '1'; el.textContent = 'Click again to confirm'; } break;
+    case 'drill': {
+      if (S) { toast('Finish or discard the current session first'); return; }
+      const ids = missedList().slice(0, 20).map(m => m.id);
+      if (!ids.length) return;
+      R = null; newSession(Object.assign({}, prefs, { mode: 'practice', minutes: 0, count: ids.length, domains: DEFAULTS.domains.slice() }), ids); break;
+    }
     case 'bd': bankF.domain = Number(el.value); bankF.page = 0; rerenderKeepScroll(); break;
     case 'bf': bankF.diff = el.value; bankF.page = 0; rerenderKeepScroll(); break;
     case 'bp': bankF.pattern = el.value; bankF.page = 0; rerenderKeepScroll(); break;
