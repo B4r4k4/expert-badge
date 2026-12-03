@@ -373,7 +373,7 @@ ${playerCss ? `<link href="${abase}assets/player.css" rel="stylesheet">\n` : ''}
 <header class="site-head"><div class="in">
   <a class="logo rv" href="${base}index.html">${t.logo}<small>SDAIA · EXPERT AI ENGINEER</small></a>
   <nav class="nav rv" style="--rd:.4s" id="nav" aria-label="${t.navAria}">
-    ${nav.map(([h,x,k]) => `<a href="${base}${h}"${k===active?' aria-current="page"':''}>${x}</a>`).join('')}<a href="${SIM(base)}"${active==='sim'?' aria-current="page"':''}>${t.nav[4]}</a>
+    ${nav.map(([h,x,k]) => `<a href="${base}${h}"${k===active?' aria-current="page"':''}>${x}</a>`).join('')}<a href="${SIM(base)}"${active==='sim'?' aria-current="page"':''}>${t.nav[4]}</a><a class="sum-link" href="${abase}summaries/last-day.html">${t.heroSum[0]}</a><a class="sum-link" href="${abase}summaries/last-hour.html">${t.heroSum[1]}</a>
     ${sw}
     <a class="pill-outline nav-pill" href="${base}units/${FIRST.key}.html">${START}</a>
   </nav>

@@ -25,12 +25,14 @@ for (const [ph, id] of [['__BANK_DATA__', 'bank-data'], ['__REFS_DATA__', 'refs-
 const END = /<\/nav>(\r?\n)  <\/div><\/header>`;/g;
 const link = (href, hreflang, text) => `<a class="btn sm" href="${href}" hreflang="${hreflang}" lang="${hreflang}" style="margin-inline-start:8px;text-decoration:none">${text}</a>`;
 function addLinks(html, links, file){
-  if (html.includes('data-lang-links')) return html;
+  // replace the links row if present (so new links reach already-built pages), else insert it
+  const ROW = /<div class="row" data-lang-links>.*?<\/div>/;
+  if (ROW.test(html)) return html.replace(ROW, () => `<div class="row" data-lang-links>${links}</div>`);
   if ((html.match(END) || []).length !== 1) throw new Error(`top bar end marker not found exactly once in ${file}`);
   return html.replace(END, (m, nl) => `</nav>${nl}    <div class="row" data-lang-links>${links.replace(/\$/g, '$$$$')}</div>${nl}  </div></header>\`;`);
 }
-en = addLinks(en, link('index.html', 'en', 'Study site') + link('../simulator.html', 'ar', 'العربية'), 'English shell');
-const arOut = addLinks(ar, link('index.html', 'ar', 'المنصة') + link('en/simulator.html', 'en', 'English'), 'site/simulator.html');
+en = addLinks(en, link('../summaries/last-day.html', 'ar', 'Last-day summary') + link('../summaries/last-hour.html', 'ar', 'Last-hour summary') + link('index.html', 'en', 'Study site') + link('../simulator.html', 'ar', 'العربية'), 'English shell');
+const arOut = addLinks(ar, link('summaries/last-day.html', 'ar', 'ملخص اليوم الأخير') + link('summaries/last-hour.html', 'ar', 'ملخص الساعة الأخيرة') + link('index.html', 'ar', 'المنصة') + link('en/simulator.html', 'en', 'English'), 'site/simulator.html');
 
 fs.mkdirSync(path.dirname(EN), {recursive: true});
 // accounts: sign-in chip + progress sync (site/assets/account.js), before </body> (idempotent)

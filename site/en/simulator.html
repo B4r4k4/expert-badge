@@ -742,7 +742,7 @@ function topbar() {
   return `<header class="topbar"><div class="wrap">
     <div class="brand"><div class="brand-mark" aria-hidden="true">AI</div><div><b>Expert AI Engineer Simulator</b><span>Badge exam practice</span></div></div>
     <nav class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${view === 'home' && homeTab === k}" data-act="tab" data-tab="${k}">${t}</button>`).join('')}</nav>
-    <div class="row" data-lang-links><a class="btn sm" href="index.html" hreflang="en" lang="en" style="margin-inline-start:8px;text-decoration:none">Study site</a><a class="btn sm" href="../simulator.html" hreflang="ar" lang="ar" style="margin-inline-start:8px;text-decoration:none">العربية</a></div>
+    <div class="row" data-lang-links><a class="btn sm" href="../summaries/last-day.html" hreflang="ar" lang="ar" style="margin-inline-start:8px;text-decoration:none">Last-day summary</a><a class="btn sm" href="../summaries/last-hour.html" hreflang="ar" lang="ar" style="margin-inline-start:8px;text-decoration:none">Last-hour summary</a><a class="btn sm" href="index.html" hreflang="en" lang="en" style="margin-inline-start:8px;text-decoration:none">Study site</a><a class="btn sm" href="../simulator.html" hreflang="ar" lang="ar" style="margin-inline-start:8px;text-decoration:none">العربية</a></div>
   </div></header>`;
 }
 function countsByDiff() { const c = { easy: 0, medium: 0, hard: 0, very_hard: 0 }; BANK.forEach(q => { if (c[q.difficulty] !== undefined) c[q.difficulty]++; }); return c; }
