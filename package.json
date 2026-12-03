@@ -1,0 +1,9 @@
+{
+  "name": "expert-badge-site",
+  "private": true,
+  "type": "commonjs",
+  "description": "Study site; netlify/functions/api.mjs keeps accounts and progress in Netlify Blobs",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}

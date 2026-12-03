@@ -383,6 +383,7 @@ ${body}
   <small>${t.rights(AUTHOR)}</small>
 </footer>
 <script src="${abase}assets/site.js"></script>
+<script src="${abase}assets/account.js"></script>
 ${playerJs ? `<script src="${abase}assets/player.js"></script>\n` : ''}</body>
 </html>
 `;
@@ -648,11 +649,29 @@ ${secs}
     return page({rel:'glossary.html', title:`${t.gTitle} — ${SERIES}`, desc:glossary.intro, base:'', body, active:'glossary', bodyClass:'glossary'});
   }
 
+  function loginPage(){
+    const L = t.lang === 'ar'
+      ? {eyebrow:'الحساب', title:'حسابك في المنصة', alt:'Your account', lead:'سجّل الدخول أو أنشئ حسابًا ليُحفظ تقدّمك في الوحدات والمحاكي، وتجده على أي جهاز.', noscript:'تحتاج هذه الصفحة إلى تفعيل JavaScript.'}
+      : {eyebrow:'Account', title:'Your account', alt:'حسابك في المنصة', lead:'Sign in or create an account so your progress in the units and the simulator is saved and follows you to any device.', noscript:'This page needs JavaScript.'};
+    const body = `
+<section class="unit-hero"><div class="in">
+  <p class="eyebrow-g rv">${L.eyebrow}</p>
+  <h1 class="rv" style="--rd:.1s">${L.title}</h1>
+  <p class="en rv" ${t.lang === 'ar' ? 'dir="ltr"' : 'lang="ar" dir="rtl"'} style="--rd:.15s">${L.alt}</p>
+  <p class="lead rv" style="--rd:.2s">${L.lead}</p>
+</div></section>
+<section class="acct-wrap"><div class="in">
+  <div id="acct"><noscript><p>${L.noscript}</p></noscript></div>
+</div></section>`;
+    return page({rel:'login.html', title:`${L.title} — ${SERIES}`, desc:L.lead, base:'', body, active:'login', bodyClass:'account'});
+  }
+
   /* ---------- write ---------- */
   const write = (rel, html) => { fs.mkdirSync(path.dirname(path.join(outDir, rel)), {recursive:true}); fs.writeFileSync(path.join(outDir, rel), html); };
   write('index.html', landing());
   write('guide.html', guidePage());
   write('glossary.html', glossaryPage());
+  write('login.html', loginPage());
   units.forEach((u, i) => write(`units/${u.key}.html`, unitPage(u, i)));
   return {units, glossary};
 }

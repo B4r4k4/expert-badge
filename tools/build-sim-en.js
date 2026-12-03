@@ -33,6 +33,15 @@ en = addLinks(en, link('index.html', 'en', 'Study site') + link('../simulator.ht
 const arOut = addLinks(ar, link('index.html', 'ar', 'المنصة') + link('en/simulator.html', 'en', 'English'), 'site/simulator.html');
 
 fs.mkdirSync(path.dirname(EN), {recursive: true});
+// accounts: sign-in chip + progress sync (site/assets/account.js), before </body> (idempotent)
+function addAccount(html, src, file){
+  if (html.includes('assets/account.js')) return html;
+  if (html.split('</body>').length !== 2) throw new Error(`</body> not found exactly once in ${file}`);
+  return html.replace('</body>', `<script src="${src}"></script>
+</body>`);
+}
+en = addAccount(en, '../assets/account.js', 'English shell');
+const arFinal = addAccount(arOut, 'assets/account.js', 'site/simulator.html');
 fs.writeFileSync(EN, en);
-if (arOut !== ar) fs.writeFileSync(AR, arOut);
+if (arFinal !== ar) fs.writeFileSync(AR, arFinal);
 console.log(`wrote site/en/simulator.html (${(en.length / 1e6).toFixed(2)} MB)${arOut !== ar ? '; added language links to site/simulator.html' : ''}`);

@@ -572,6 +572,24 @@ function newSession(cfg, fixedIds) {
   window.scrollTo(0, 0);
 }
 const saveSession = () => { if (S) store.set(K.session, S); };
+const AWAY_MS = 120000;                        // hidden longer than this = the person left: pause from when they were last seen
+function pauseSession(at) {                    // freezes the clock; the session itself is already saved
+  if (!S || S.paused) return;
+  S.paused = Math.min(at || Date.now(), Date.now());
+  if (S.deadline && S.paused > S.deadline) S.paused = S.deadline;
+  stopTick(); saveSession();
+}
+function unpauseSession() {                    // shifts the deadline by the time spent paused
+  if (!S || !S.paused) return;
+  const d = Math.max(0, Date.now() - S.paused);
+  if (S.deadline) S.deadline += d;
+  S.pausedMs = (S.pausedMs || 0) + d;
+  S.paused = 0; S.seenAt = Date.now(); saveSession();
+}
+const remainSec = () => S.deadline ? (S.deadline - (S.paused || Date.now())) / 1000 : 0;
+function pauseAway() {                         // used when the page comes back after a long absence
+  pauseSession(S.seenAt); view = 'home'; homeTab = 'setup'; render(); window.scrollTo(0, 0); toast("أُوقفت الجلسة مؤقتًا أثناء غيابك — تقدّمك محفوظ");
+}
 
 /* ---------- study planner link (served from the planner at http://localhost) ---------- */
 const PLANNER = /^https?:$/.test(location.protocol);
@@ -601,7 +619,7 @@ function submitExam(auto) {
   stopTick();
   const now = Date.now();
   const res = computeResult(S);
-  const used = S.deadline ? Math.min(now, S.deadline) - S.created : now - S.created;
+  const used = (S.deadline ? Math.min(now, S.deadline) : now) - S.created - (S.pausedMs || 0);
   const rec = Object.assign({ id: S.id, date: now, cfg: S.cfg, qids: S.qids, perms: S.perms, ans: S.ans, flags: S.flags, used, auto: !!auto }, res);
   recordStats(rec);
   const hist = store.get(K.history, []);
@@ -622,7 +640,10 @@ function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
 function startTick() {
   stopTick();
   const upd = () => {
-    if (!S) { stopTick(); return; }
+    if (!S || S.paused) { stopTick(); return; }
+    const now = Date.now();
+    if (document.visibilityState === 'visible') { if (now - (S.seenAt || 0) > 15000) { S.seenAt = now; saveSession(); } }
+    else if (S.seenAt && now - S.seenAt > AWAY_MS) { pauseAway(); return; }
     const el = $('#timer');
     if (S.deadline) {
       const rem = (S.deadline - Date.now()) / 1000;
@@ -632,7 +653,7 @@ function startTick() {
         el.classList.toggle('crit', rem <= 300);
       }
       if (rem <= 0) submitExam(true);
-    } else if (el) el.textContent = fmtTime((Date.now() - S.created) / 1000);
+    } else if (el) el.textContent = fmtTime((Date.now() - S.created - (S.pausedMs || 0)) / 1000);
   };
   upd();
   tick = setInterval(upd, 1000);
@@ -728,8 +749,8 @@ function setupView() {
   const plan = planCounts(prefs);
   const maxN = maxFeasible(prefs);
   const perQ = prefs.minutes > 0 && plan.N ? Math.round(prefs.minutes * 60 / plan.N) : 0;
-  const resume = S ? `<div class="resume"><div><b>لديك جلسة لم تُسلَّم</b><div class="muted" style="font-size:13.5px">${nf(Object.keys(S.ans).length)} من ${nf(S.qids.length)} مُجابة${S.deadline ? ' · الوقت المتبقي ' + fmtTime((S.deadline - Date.now()) / 1000) : ''}</div></div>
-    <div class="row"><button class="btn primary" data-act="resume">متابعة الجلسة</button><button class="btn danger sm" data-act="discard">حذف الجلسة</button></div></div>` : '';
+  const resume = S ? `<div class="resume"><div><b>${S.paused ? "⏸ جلسة متوقفة مؤقتًا" : "لديك جلسة لم تُسلَّم"}</b><div class="muted" style="font-size:13.5px">${S.paused ? `السؤال ${S.cur + 1} من ${nf(S.qids.length)} · ` : ''}${nf(Object.keys(S.ans).length)} من ${nf(S.qids.length)} مُجابة${S.deadline ? " · الوقت المتبقي " + fmtTime(remainSec()) + (S.paused ? " (متوقف)" : '') : ''}</div>${S.paused ? '<div class="muted" style="font-size:13px;margin-top:4px">تقدّمك محفوظ في هذا المتصفح حتى لو أغلقت الصفحة أو الجهاز، والمؤقّت لا يعمل أثناء التوقف.</div>' : ''}</div>
+    <div class="row"><button class="btn primary" data-act="resume">${S.paused ? "مواصلة الحل" : "متابعة الجلسة"}</button><button class="btn danger sm" data-act="discard">حذف الجلسة</button></div></div>` : '';
   const diffOpts = [['mixed', 'مختلط (نِسَب البنك)'], ['easy', 'سهل فقط'], ['medium', 'متوسط فقط'], ['hard', 'صعب فقط'], ['very_hard', 'صعب جدًا فقط']];
   const rows = plan.doms.map((d, i) => {
     const pts = plan.N ? 1000 * d.w / plan.doms.reduce((s, x) => s + x.w, 0) : 0;
@@ -930,6 +951,7 @@ function examView() {
         <span class="timer" id="timer" role="timer" aria-live="off">--:--</span>
         <button class="btn sm maptoggle" data-act="map">خريطة الأسئلة</button>
         <button class="btn sm" data-act="cyclelang" title="تبديل اللغة">${{ ar: 'عربي', en: 'EN', both: 'ع + EN', enx: 'EN + شرح' }[L()]}</button>
+        <button class="btn sm" data-act="pause" title="إيقاف مؤقت — يُحفظ تقدّمك ويتوقف المؤقّت" aria-label="إيقاف مؤقت">⏸<span class="wide">&nbsp;إيقاف مؤقت</span></button>
         <button class="btn sm danger" data-act="toreview"><span>إنهاء</span><span class="wide">&nbsp;وتسليم</span></button>
       </div>
     </div></header>
@@ -1130,7 +1152,8 @@ function onAction(el, ev) {
     case 'flagopt': setPref(el.dataset.k, el.checked); break;
     case 'dom': { const id = Number(el.value); const s = new Set(prefs.domains); if (el.checked) s.add(id); else s.delete(id); setPref('domains', DOMAINS.map(d => d.id).filter(x => s.has(x))); rerenderKeepScroll(); break; }
     case 'start': if (S) { toast('أنهِ الجلسة الحالية أو احذفها أولًا'); return; } newSession(Object.assign({}, prefs)); break;
-    case 'resume': view = 'exam'; render(); break;
+    case 'pause': pauseSession(); closeMap(); view = 'home'; homeTab = 'setup'; render(); window.scrollTo(0, 0); toast("أُوقفت الجلسة مؤقتًا — تقدّمك محفوظ، وارجع متى شئت"); break;
+    case 'resume': unpauseSession(); view = 'exam'; render(); window.scrollTo(0, 0); break;
     case 'discard': store.del(K.session); S = null; render(); toast('حُذفت الجلسة'); break;
     case 'answer': {
       const q = BY_ID.get(S.qids[S.cur]);
@@ -1221,9 +1244,18 @@ document.addEventListener('keydown', e => {
   else if (k === 'escape') closeMap();
 });
 
-// Resume straight into a running session; auto-submit if its time ran out while away.
-if (S && S.deadline && Date.now() >= S.deadline) { submitExam(true); }
+// A session left open (tab closed, device turned off) counts as paused from the moment it was last seen.
+if (S && !S.paused && S.seenAt) pauseSession(S.seenAt);
+if (S && !S.paused && S.deadline && Date.now() >= S.deadline) { submitExam(true); }
 else { render(); }
+const stampSeen = () => { if (S && !S.paused) { S.seenAt = Date.now(); saveSession(); } };
+document.addEventListener('visibilitychange', () => {
+  if (!S || S.paused) return;
+  if (document.visibilityState === 'hidden') stampSeen();
+  else if (S.seenAt && Date.now() - S.seenAt > AWAY_MS) pauseAway();
+  else stampSeen();
+});
+window.addEventListener('pagehide', stampSeen);
 // Session handed over by the study planner: #plan=<token>
 const planToken = new URLSearchParams(location.hash.slice(1)).get('plan');
 if (planToken && PLANNER) {
@@ -1237,5 +1269,6 @@ window.__exam = { allocate, planCounts, selectQuestions, computeResult, BANK };
 })();
 </script>
 
+<script src="assets/account.js"></script>
 </body>
 </html>
