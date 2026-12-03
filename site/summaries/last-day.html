@@ -85,6 +85,23 @@ h2.sec { break-before: auto; break-after: avoid; margin-top: 20px; }
 h2.sec.pg { break-before: page; margin-top: 0; }
 p .ei, li .ei { display: block; text-align: left; direction: ltr; margin-top: 1px; font-size: 8.6pt; }
 
+/* screen: one centred reading column (the A4 print layout above is unchanged) */
+@media screen {
+  html { background: #f4f1e8; }
+  body { box-sizing: border-box; max-width: 980px; min-height: 100vh; margin: 0 auto; padding: 36px 44px 72px; background: #fff; box-shadow: 0 0 0 1px #e6dfcd, 0 10px 40px rgba(20,40,75,.06); }
+  td, th { overflow-wrap: anywhere; }
+}
+@media screen and (min-width: 1200px) { body { zoom: 1.1; } }
+@media screen and (max-width: 700px) {
+  html { background: #fff; }
+  body { padding: 20px 14px 56px; box-shadow: none; }
+  .cols, .cols3 { grid-template-columns: 1fr; }
+  .quiz { column-count: 1; }
+  h2.sec { flex-wrap: wrap; align-items: center; }
+  .cover h1 { font-size: 26pt; }
+}
+
+
 </style>
 </head>
 <body>
