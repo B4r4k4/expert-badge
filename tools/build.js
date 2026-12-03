@@ -135,6 +135,7 @@ ar: {
   ],
   heroEyebrow: a => `منصة تحضير من ${esc(a)}`,
   heroH1:'الامتحان لا يسأل عن التعريف.<br>يسأل عن القرار الصحيح تحت القيد.',
+  heroSum:['ملخص اليوم الأخير','ملخص الساعة الأخيرة'],
   heroMeta: n => ['وحدة تمهيدية للمبتدئين + ١٢ وحدة تغطي المحاور السبعة','شرح مبسط وتعريفات قبل التفاصيل في كل قسم','سيناريو تطبيقي وأسئلة في كل وحدة',`محاكي بـ${arDigits(n)} سؤال`],
   valuesH2:'من قراءة السيناريو إلى اختيار الحل الكافي الأرخص.',
   unitsH2:'ابدأ من الصفر، ثم اثنتا عشرة وحدة على محاور الامتحان.',
@@ -203,6 +204,7 @@ en: {
   ],
   heroEyebrow: a => `A prep platform by ${esc(a)}`,
   heroH1:'The exam does not ask for the definition.<br>It asks for the right decision under constraints.',
+  heroSum:['Last-day summary','Last-hour summary'],
   heroMeta: n => ['A beginner primer + 12 units covering all seven domains','A plain-language explanation and definitions before the detail, in every section','An applied scenario and questions in every unit',`A ${n}-question simulator`],
   valuesH2:'From reading the scenario to choosing the cheapest sufficient solution.',
   unitsH2:'Start from zero, then twelve units across the exam domains.',
@@ -487,7 +489,7 @@ ${sc.steps.map(([b, sm], k) => `          <li class="a" style="--d:${['.8s','1.9
   <p class="eyebrow-g rv">${t.heroEyebrow(AUTHOR)}</p>
   <h1 class="rv" style="--rd:.1s">${t.heroH1}</h1>
   <p class="lead rv" style="--rd:.2s">${inline(guide.about)}</p>
-  <a class="cta rv" style="--rd:.3s" href="units/${FIRST.key}.html">${arrow}${START}</a>
+  <div class="hero-acts rv" style="--rd:.3s"><a class="cta" href="units/${FIRST.key}.html">${arrow}${START}</a><a class="pill-outline sum-btn" href="${ABASE('')}summaries/last-day.html">${t.heroSum[0]}</a><a class="pill-outline sum-btn" href="${ABASE('')}summaries/last-hour.html">${t.heroSum[1]}</a></div>
   <p class="hero-meta rv" style="--rd:.4s">${t.heroMeta(bank.length).map(x => `<span>${x}</span>`).join('')}</p>
 </div></section>
 

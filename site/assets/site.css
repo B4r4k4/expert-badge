@@ -50,6 +50,8 @@ p{margin:0}
 .eyebrow-g{color:var(--gold-deep);font-weight:600;font-size:14px;margin-bottom:16px}
 .hero h1{font-size:44px;line-height:1.38;letter-spacing:-.02em;max-width:15em;margin-inline:auto}
 .hero .lead{max-width:44em;margin:20px auto 32px;color:var(--navy-2)}
+.hero-acts{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px}
+.sum-btn{height:48px;display:inline-flex;align-items:center;padding-inline:22px}
 .hero-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 24px;margin-top:36px;font-size:14px;color:var(--muted)}
 .hero-meta span{display:inline-flex;align-items:center;gap:8px}
 .hero-meta span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold)}
