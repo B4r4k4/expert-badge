@@ -31,8 +31,8 @@ function addLinks(html, links, file){
   if ((html.match(END) || []).length !== 1) throw new Error(`top bar end marker not found exactly once in ${file}`);
   return html.replace(END, (m, nl) => `</nav>${nl}    <div class="row" data-lang-links>${links.replace(/\$/g, '$$$$')}</div>${nl}  </div></header>\`;`);
 }
-en = addLinks(en, link('../summaries/last-day.html', 'ar', 'Last-day summary') + link('../summaries/last-hour.html', 'ar', 'Last-hour summary') + link('index.html', 'en', 'Study site') + link('../simulator.html', 'ar', 'العربية'), 'English shell');
-const arOut = addLinks(ar, link('summaries/last-day.html', 'ar', 'ملخص اليوم الأخير') + link('summaries/last-hour.html', 'ar', 'ملخص الساعة الأخيرة') + link('index.html', 'ar', 'المنصة') + link('en/simulator.html', 'en', 'English'), 'site/simulator.html');
+en = addLinks(en, link('../summaries/last-day.html', 'ar', 'Last-day summary') + link('../summaries/last-hour.html', 'ar', 'Last-hour summary') + link('home.html', 'en', 'Study site') + link('../simulator.html', 'ar', 'العربية'), 'English shell');
+const arOut = addLinks(ar, link('summaries/last-day.html', 'ar', 'ملخص اليوم الأخير') + link('summaries/last-hour.html', 'ar', 'ملخص الساعة الأخيرة') + link('home.html', 'ar', 'المنصة') + link('en/simulator.html', 'en', 'English'), 'site/simulator.html');
 
 fs.mkdirSync(path.dirname(EN), {recursive: true});
 // accounts: sign-in chip + progress sync (site/assets/account.js), before </body> (idempotent)

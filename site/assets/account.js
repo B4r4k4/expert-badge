@@ -9,7 +9,8 @@
   const me = document.currentScript && document.currentScript.src;
   const ROOT = me ? new URL('../', me).href : '';
   const LOGIN = ROOT + (EN ? 'en/' : '') + 'login.html';
-  const HOME = ROOT + (EN ? 'en/' : '') + 'index.html';
+  const HOME = ROOT + (EN ? 'en/' : '') + 'home.html';         // the platform
+  const LANDING = ROOT + (EN ? 'en/' : '') + 'index.html';     // the front door
 
   const S = EN ? {
     signIn:'Sign in', account:'My account', tabIn:'Sign in', tabUp:'Create account',
@@ -126,6 +127,17 @@
   /* ---------- header link ---------- */
   function paintNav(){
     const a = auth(), label = a ? (a.user.name.split(/\s+/)[0] || S.account) : S.signIn;
+    // landing-style header: its own sign-in pills, and "enter" buttons that skip the login page once signed in
+    const pills = document.querySelectorAll('[data-acct-pill]');
+    if (pills.length) {
+      pills.forEach(p => { p.textContent = label; p.href = LOGIN; if (a) p.title = S.account; else p.removeAttribute('title') });
+      document.querySelectorAll('[data-enter]').forEach(e => {
+        e.href = a ? HOME : LOGIN;
+        const sp = e.querySelector('span'); if (sp && a) sp.textContent = S.cont;
+      });
+      document.querySelectorAll('[data-signup]').forEach(e => e.hidden = !!a);
+      return;
+    }
     const nav = document.getElementById('nav');
     let link = document.getElementById('acctLink');
     if (nav) {
@@ -229,7 +241,7 @@
       if (sync().dirty) await push();
       ls.del(AUTH); ls.del(SYNC);
       ls.keys().filter(tracked).forEach(k => ls.del(k));       // leave nothing for the next person on a shared device
-      location.href = HOME;
+      location.href = LANDING;
     };
     const pf = document.getElementById('pwForm'), msg = document.getElementById('pwMsg');
     pf.onsubmit = async e => {

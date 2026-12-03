@@ -266,6 +266,40 @@ function edition(t, C, outDir, otherPrefix){
   const START = FIRST.num === 0 ? t.start0 : t.start1;
   const N = t.num;
   const AUTHOR = t.author, SERIES = t.series;
+  const LANDING = t.lang === 'ar' ? {
+    signIn:'دخول', enter:'ادخل إلى المنصة', noAccount:'ليس لديك حساب؟', create:'أنشئ حسابًا مجانًا', titleTail:'منصة التحضير',
+    eyebrow:'منصة تحضير لشارة «مهندس الذكاء الاصطناعي الخبير»',
+    lead:'شرح مبسّط لكل محاور الامتحان، ومحاكٍ بأسئلة سيناريو ثنائية اللغة، وحساب يحفظ تقدّمك فتكمل من حيث توقفت على أي جهاز.',
+    stats:(u, q, d) => [[u, 'وحدة دراسية، أولاها تمهيدية للمبتدئين'], [q, 'سؤال سيناريو في المحاكي'], [d, 'محاور بأوزانها الرسمية'], [2, 'لغتان: العربية والإنجليزية']],
+    featH2:'كل ما تحتاجه للتحضير في مكان واحد.', featSub:'محتوى يشرح القرار لا التعريف، وتدريب يشبه الامتحان، ومسار محفوظ باسمك.',
+    cards:q => [
+      ['وحدات تشرح القرار', 'تبدأ كل وحدة بالفكرة ببساطة والتعريفات، ثم التفاصيل، ثم سيناريو تطبيقي وأسئلة بنمط الامتحان.'],
+      ['محاكٍ لا يكرّر الأسئلة', `${arDigits(q)} سؤال موزعة على المحاور بأوزانها، مع شرح للإجابة الصحيحة ولسبب استبعاد كل خيار، ولا يعيد عليك سؤالًا رأيته قبل أن تمرّ بالبقية.`],
+      ['حساب يحفظ مسارك', 'الوحدات التي أنهيتها وسجلّ جلساتك في المحاكي محفوظة في حسابك، فتجدها على الحاسوب والجوال معًا.']],
+    howH2:'أربع خطوات من الدخول إلى الجاهزية.', howSub:'المنصة ترتّب لك الطريق، وأنت تحدد السرعة.',
+    steps:[['أنشئ حسابك', 'بالاسم والبريد وكلمة مرور، في أقل من دقيقة.'], ['ذاكر الوحدات بالترتيب', 'ابدأ بالوحدة التمهيدية إن كنت جديدًا على المجال، وعلّم كل وحدة تنهيها.'],
+      ['تدرّب في المحاكي', 'جلسة كاملة بتوقيت الامتحان، أو جلسات قصيرة للتدريب.'], ['راجع قبل الموعد', 'ملخص اليوم الأخير، ثم ملخص الساعة الأخيرة قبل الدخول.']],
+    domH2:'محاور الامتحان السبعة وأوزانها.', domSub:'تتوزع الوحدات وأسئلة المحاكي بحسب وزن كل محور في الامتحان.',
+    closeH2:'لا تكتفِ بالتصفح. ابدأ أول وحدة اليوم.',
+    closeP:'سجّل الدخول وابدأ من حيث تقف: بالوحدة التمهيدية إن كنت مبتدئًا، أو بالمحاكي مباشرة إن أردت أن تقيس مستواك أولًا.'
+  } : {
+    signIn:'Sign in', enter:'Enter the platform', noAccount:'No account yet?', create:'Create one for free', titleTail:'Prep platform',
+    eyebrow:'A prep platform for the SDAIA “Expert AI Engineer” badge',
+    lead:'Plain explanations of every exam domain, a simulator of bilingual scenario questions, and an account that saves your progress so you pick up where you left off on any device.',
+    stats:(u, q, d) => [[u, 'study units, starting with a beginner primer'], [q, 'scenario questions in the simulator'], [d, 'domains at their official weights'], [2, 'languages: Arabic and English']],
+    featH2:'Everything you need to prepare, in one place.', featSub:'Content that explains the decision, not just the definition; practice that feels like the exam; a path saved under your name.',
+    cards:q => [
+      ['Units that explain the decision', 'Each unit starts with the idea in plain terms and the definitions, then the detail, then an applied scenario and exam-style questions.'],
+      ['A simulator that does not repeat itself', `${q} questions spread across the domains by weight, each with an explanation of the right answer and why every other option is ruled out. You never see a question again before you have seen the rest.`],
+      ['An account that keeps your path', 'The units you have finished and your simulator history are saved to your account, on your computer and your phone alike.']],
+    howH2:'Four steps from sign-in to exam-ready.', howSub:'The platform lays out the path; you set the pace.',
+    steps:[['Create your account', 'Name, email and a password, in under a minute.'], ['Study the units in order', 'Start with the primer if the field is new to you, and mark each unit as you finish it.'],
+      ['Practise in the simulator', 'A full timed session, or short practice runs.'], ['Review before the day', 'The last-day summary, then the last-hour summary before you go in.']],
+    domH2:'The seven exam domains and their weights.', domSub:'Units and simulator questions are distributed by each domain’s weight in the exam.',
+    closeH2:'Don’t just browse. Start your first unit today.',
+    closeP:'Sign in and start where you stand: the primer if you are new to the field, or straight into the simulator if you want to measure yourself first.'
+  };
+  const LANDING_NAV = t.lang === 'ar' ? [['features', 'ما في المنصة'], ['how', 'كيف تعمل'], ['domains', 'محاور الامتحان']] : [['features', 'Inside'], ['how', 'How it works'], ['domains', 'Exam domains']];
   const DOMAINS = DOMAIN_W.map((d, k) => ({...d, name:t.domains[k]}));
   const PARTS = PART_RANGES.map(([from, to], k) => ({from, to, name:t.parts[k][0], line:t.parts[k][1]}));
   const unitChapters = u => u.chapters.map(c => c.title);
@@ -346,9 +380,9 @@ ${mcqHtml(picked, t.lang)}
   const SIM = base => base + 'simulator.html';   // site/simulator.html and site/en/simulator.html (tools/build-sim-en.js)
   const dl = (f, base) => `${ABASE(base)}downloads/${encodeURIComponent(f)}`;
 
-  function page({rel, title, desc, base, body, active, playerCss = false, playerJs = false, bodyClass = ''}){
+  function page({rel, title, desc, base, body, active, playerCss = false, playerJs = false, bodyClass = '', variant = 'platform'}){
     const abase = ABASE(base);
-    const nav = [['index.html#units',t.nav[0],'units'],['index.html#tour',t.nav[1],'tour'],['guide.html',t.nav[2],'guide'],['glossary.html',t.nav[3],'glossary']];
+    const nav = [['home.html#units',t.nav[0],'units'],['home.html#tour',t.nav[1],'tour'],['guide.html',t.nav[2],'guide'],['glossary.html',t.nav[3],'glossary']];
     const altHref = t.lang === 'ar' ? `${base}en/${rel}` : `${abase}${rel}`;
     const arHref = t.lang === 'ar' ? rel : rel, enHref = 'en/' + rel;
     const sw = `<a class="lang-switch" href="${altHref}" hreflang="${t.other}" lang="${t.other}">${t.otherName}</a>`;
@@ -368,16 +402,21 @@ ${mcqHtml(picked, t.lang)}
 <link href="${abase}assets/site.css" rel="stylesheet">
 <link href="${abase}assets/exam.css" rel="stylesheet">
 ${playerCss ? `<link href="${abase}assets/player.css" rel="stylesheet">\n` : ''}</head>
-<body class="${bodyClass}">
+<body class="${bodyClass}${variant === 'landing' ? ' short-nav' : ''}">
 <a class="skip" href="#main">${t.skip}</a>
 <header class="site-head"><div class="in">
-  <a class="logo rv" href="${base}index.html">${t.logo}<small>SDAIA · EXPERT AI ENGINEER</small></a>
-  <nav class="nav rv" style="--rd:.4s" id="nav" aria-label="${t.navAria}">
+  <a class="logo rv" href="${base}${variant === 'landing' ? 'index.html' : 'home.html'}">${t.logo}<small>SDAIA · EXPERT AI ENGINEER</small></a>
+  <nav class="nav rv" style="--rd:.4s" id="nav" aria-label="${t.navAria}">${variant === 'landing' ? `
+    ${LANDING_NAV.map(([id, x]) => `<a href="${rel === 'index.html' ? '' : base + 'index.html'}#${id}">${x}</a>`).join('')}
+    ${sw}
+    <a class="pill-outline nav-pill" data-acct-pill href="${base}login.html">${LANDING.signIn}</a>
+  </nav>
+  <a class="pill-outline rv head-pill" style="--rd:.4s" data-acct-pill href="${base}login.html">${LANDING.signIn}</a>` : `
     ${nav.map(([h,x,k]) => `<a href="${base}${h}"${k===active?' aria-current="page"':''}>${x}</a>`).join('')}<a href="${SIM(base)}"${active==='sim'?' aria-current="page"':''}>${t.nav[4]}</a><a class="sum-link" href="${abase}summaries/last-day.html">${t.heroSum[0]}</a><a class="sum-link" href="${abase}summaries/last-hour.html">${t.heroSum[1]}</a>
     ${sw}
     <a class="pill-outline nav-pill" href="${base}units/${FIRST.key}.html">${START}</a>
   </nav>
-  <a class="pill-outline rv head-pill" style="--rd:.4s" href="${base}units/${FIRST.key}.html">${START}</a>
+  <a class="pill-outline rv head-pill" style="--rd:.4s" href="${base}units/${FIRST.key}.html">${START}</a>`}
   <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="${t.menu}"><i></i><i></i></button>
 </div></header>
 <main id="main">
@@ -571,7 +610,7 @@ ${scenesHtml()}
   <p class="downloads rv" style="--rd:.3s">${t.downloads(dl(MEMO, ''), dl(SCEN, ''))}</p>
   <p class="downloads rv" style="--rd:.35s">${t.summaries(ABASE('')+'summaries/last-day.html', dl(LASTDAY, ''), ABASE('')+'summaries/last-hour.html', dl(LASTHOUR, ''))}</p>
 </div></section>`;
-    return page({rel:'index.html', title:`${SERIES} — ${AUTHOR}`, desc:stripBold(guide.about), base:'', body, playerCss:true, playerJs:true, active:'', bodyClass:'home'});
+    return page({rel:'home.html', title:`${SERIES} — ${AUTHOR}`, desc:stripBold(guide.about), base:'', body, playerCss:true, playerJs:true, active:'', bodyClass:'home'});
   }
 
   /* ---------- reader pages ---------- */
@@ -656,6 +695,57 @@ ${secs}
     return page({rel:'glossary.html', title:`${t.gTitle} — ${SERIES}`, desc:glossary.intro, base:'', body, active:'glossary', bodyClass:'glossary'});
   }
 
+  /* ---------- landing page (index.html): the front door; entry goes through login.html ---------- */
+  function welcome(){
+    const L = LANDING, D = x => t.lang === 'ar' ? arDigits(x) : String(x);
+    const body = `
+<section class="hero welcome-hero"><div class="in">
+  <p class="eyebrow-g rv">${L.eyebrow}</p>
+  <h1 class="rv" style="--rd:.1s">${t.heroH1}</h1>
+  <p class="lead rv" style="--rd:.2s">${L.lead}</p>
+  <div class="hero-acts rv" style="--rd:.3s"><a class="cta" data-enter href="login.html">${arrow}<span>${L.enter}</span></a></div>
+  <p class="welcome-alt rv" style="--rd:.35s" data-signup>${L.noAccount} <a class="text-link" href="login.html?tab=up">${L.create}</a></p>
+</div></section>
+
+<section class="stats"><div class="in">
+  <ul class="stat-row">
+    ${L.stats(units.length, bank.length, DOMAINS.length).map(([x, lab], k) => `<li class="rv" style="--rd:${k/10}s"><b>${D(x)}</b><span>${lab}</span></li>`).join('\n    ')}
+  </ul>
+</div></section>
+
+<section class="values" id="features"><div class="in">
+  <h2 class="rv">${L.featH2}</h2>
+  <p class="sub rv" style="--rd:.1s">${L.featSub}</p>
+  <div class="cards">
+    ${L.cards(bank.length).map(([h, p], k) => `<article class="vcard rv" style="--rd:${(k+1)/10}s"><span class="vnum">${N(k+1)}</span><h3>${h}</h3><p class="vtext">${p}</p></article>`).join('\n    ')}
+  </div>
+</div></section>
+
+<section class="band how" id="how"><div class="in">
+  <h2 class="rv">${L.howH2}</h2>
+  <p class="sub rv" style="--rd:.1s">${L.howSub}</p>
+  <ol class="steps">
+    ${L.steps.map(([h, p], k) => `<li class="rv" style="--rd:${k/8}s"><span class="snum">${N(k+1)}</span><h3>${h}</h3><p>${p}</p></li>`).join('\n    ')}
+  </ol>
+</div></section>
+
+<section class="assess" id="domains"><div class="in">
+  <h2 class="rv">${L.domH2}</h2>
+  <p class="sub rv" style="--rd:.1s">${L.domSub}</p>
+  <div class="weights-row domains">
+    ${DOMAINS.map((d, k) => `<div class="wt rv" style="--rd:${k/20}s"><b>${t.pct(d.w)}</b><p><span class="dn">${t.domainNd(d.n)}</span>${esc(d.name)}</p></div>`).join('\n    ')}
+  </div>
+</div></section>
+
+<section class="closing"><div class="in">
+  <h2 class="rv">${L.closeH2}</h2>
+  <p class="rv" style="--rd:.1s">${L.closeP}</p>
+  <p class="small rv" style="--rd:.2s">${t.closingSmall}</p>
+  <div class="act rv" style="--rd:.25s"><a class="cta" data-enter href="login.html">${arrow}<span>${L.enter}</span></a></div>
+</div></section>`;
+    return page({rel:'index.html', title:`${SERIES} — ${L.titleTail}`, desc:L.lead, base:'', body, active:'', bodyClass:'welcome', variant:'landing'});
+  }
+
   function loginPage(){
     const L = t.lang === 'ar'
       ? {eyebrow:'الحساب', title:'حسابك في المنصة', alt:'Your account', lead:'سجّل الدخول أو أنشئ حسابًا ليُحفظ تقدّمك في الوحدات والمحاكي، وتجده على أي جهاز.', noscript:'تحتاج هذه الصفحة إلى تفعيل JavaScript.'}
@@ -670,12 +760,13 @@ ${secs}
 <section class="acct-wrap"><div class="in">
   <div id="acct"><noscript><p>${L.noscript}</p></noscript></div>
 </div></section>`;
-    return page({rel:'login.html', title:`${L.title} — ${SERIES}`, desc:L.lead, base:'', body, active:'login', bodyClass:'account'});
+    return page({rel:'login.html', title:`${L.title} — ${SERIES}`, desc:L.lead, base:'', body, active:'login', bodyClass:'account', variant:'landing'});
   }
 
   /* ---------- write ---------- */
   const write = (rel, html) => { fs.mkdirSync(path.dirname(path.join(outDir, rel)), {recursive:true}); fs.writeFileSync(path.join(outDir, rel), html); };
-  write('index.html', landing());
+  write('home.html', landing());
+  write('index.html', welcome());
   write('guide.html', guidePage());
   write('glossary.html', glossaryPage());
   write('login.html', loginPage());
