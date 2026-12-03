@@ -373,14 +373,14 @@
     },
     "4.6": {
       "simple": [
-        "This is the **independent review log** of the source material: a “devil's advocate” review recalculated every number, verified the regulatory claims, and corrected errors. **Its benefit to you**: it shows you **where the traps are most likely**, because what needed correcting in the material often needs your attention too.",
+        "This is the **independent review log** of the source material: an independent critical review recalculated every number, verified the regulatory claims, and corrected errors. **Its benefit to you**: it shows you **where the traps are most likely**, because what needed correcting in the material often needs your attention too.",
         "At its end is a **list of what still needs verification**: the exam duration, the official English wording of the lifecycle stages, the names of the data-sharing principles, the criteria for appointing a data protection officer, and the October 2026 draft. These are items you **should not rely on as absolute facts**, and verify them from the official sources if you can."
       ],
       "example": "From the log: “Credit and location data were removed from sensitive data in 2023.” Why does it matter to you? Because many old circulating materials still list them as sensitive. So if you are given an option that says “location data is sensitive according to the Law”, know that it is a trap built on outdated information. Likewise “prison as a penalty for unlawful transfer”: it was abolished in 2023.",
       "terms": [
         {
-          "ar": "محامي الشيطان",
-          "en": "Devil's advocate review",
+          "ar": "المراجعة النقدية المستقلة",
+          "en": "Independent critical review",
           "def": "A deliberate review that looks for errors and gaps from an opposing stance, to strengthen the material before it is approved."
         },
         {
