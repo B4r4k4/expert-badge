@@ -391,7 +391,8 @@ ${mcqHtml(picked, t.lang)}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
+${variant === 'landing' ? '' : `<script src="${abase}assets/gate.js"></script>
+`}<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="alternate" hreflang="ar" href="${abase}${arHref}">
 <link rel="alternate" hreflang="en" href="${abase}${enHref}">
@@ -783,6 +784,16 @@ for (const u of AR.units){
   const secs = u.chapters.reduce((n, c) => n + c.sections.length, 0);
   console.log(` ${u.key} ${u.title} — ${u.chapters.length} chapters, ${secs} sections, ${u.review.length} review, ${pickQuestions(u.num).picked.length} mcq; beginner ${u.beginner ? Object.keys(u.beginner.sections).length : '-'}/${secs}; coverage ${u.coverage.join(' ')}`);
   if (u.beginner){ const want = u.chapters.flatMap(c => c.sections.map(x => x.title.match(/^(\d+\.\d+)/)[1])); const miss = want.filter(k => !u.beginner.sections[k]); if (miss.length) console.log('   ! beginner layer missing:', miss.join(' ')); }
+}
+
+// summaries (static copies in site/summaries): signed-in users only, like every platform page (idempotent)
+const SUMDIR = path.join(OUT, 'summaries');
+if (fs.existsSync(SUMDIR)) for (const f of fs.readdirSync(SUMDIR).filter(x => x.endsWith('.html'))) {
+  const file = path.join(SUMDIR, f), html = fs.readFileSync(file, 'utf8');
+  if (html.includes('assets/gate.js')) continue;
+  if (!/<head>/.test(html)) throw new Error(`<head> not found in summaries/${f}`);
+  fs.writeFileSync(file, html.replace('<head>', '<head>\n<script src="../assets/gate.js"></script>'));
+  console.log(`[summaries] locked ${f} to signed-in users`);
 }
 
 // English edition: only when every English file exists (validate first with tools/check-en.js)

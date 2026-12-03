@@ -263,6 +263,11 @@
     pull({preferServer:false}).then(diff => {
       if (diff && !sessionStorage.getItem('sdaia-sync-reload')) { sessionStorage.setItem('sdaia-sync-reload', '1'); location.reload() }
       else { sessionStorage.removeItem('sdaia-sync-reload'); paintStatus() }
-    }).catch(x => { if (x && x.code === 'unauthorized') { paintNav(); render() } });
+    }).catch(x => {
+      if (!x || x.code !== 'unauthorized') return;
+      // the session is no longer valid (expired, or the password changed elsewhere): a locked page goes back to login
+      if (document.querySelector('script[src$="assets/gate.js"]')) return location.replace(LOGIN + '?next=' + encodeURIComponent(location.pathname + location.search + location.hash));
+      paintNav(); render();
+    });
   }
 })();

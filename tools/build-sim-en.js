@@ -42,8 +42,16 @@ function addAccount(html, src, file){
   return html.replace('</body>', `<script src="${src}"></script>
 </body>`);
 }
-en = addAccount(en, '../assets/account.js', 'English shell');
-const arFinal = addAccount(arOut, 'assets/account.js', 'site/simulator.html');
+// signed-in users only: assets/gate.js runs first thing in <head> (idempotent)
+function addGate(html, src, file){
+  if (html.includes('assets/gate.js')) return html;
+  const m = html.match(/<meta charset="[^"]*">/i);
+  if (!m) throw new Error(`<meta charset> not found in ${file}`);
+  return html.replace(m[0], `${m[0]}
+<script src="${src}"></script>`);
+}
+en = addGate(addAccount(en, '../assets/account.js', 'English shell'), '../assets/gate.js', 'English shell');
+const arFinal = addGate(addAccount(arOut, 'assets/account.js', 'site/simulator.html'), 'assets/gate.js', 'site/simulator.html');
 fs.writeFileSync(EN, en);
 if (arFinal !== ar) fs.writeFileSync(AR, arFinal);
 console.log(`wrote site/en/simulator.html (${(en.length / 1e6).toFixed(2)} MB)${arOut !== ar ? '; added language links to site/simulator.html' : ''}`);
