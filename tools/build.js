@@ -11,6 +11,8 @@ const BANK = path.join(ROOT, '..', 'Exam_Simulator', 'question_bank.json');
 
 const MEMO = 'المذكرة_الشاملة_ثنائية_اللغة_مهندس_الذكاء_الاصطناعي_الخبير_v4.pdf';
 const SCEN = 'مذكرة_السيناريوهات_ثنائية_اللغة_مهندس_الذكاء_الاصطناعي_الخبير_v3.pdf';
+const LASTDAY = 'ملخص_اليوم_الأخير_ثنائي_اللغة_مهندس_الذكاء_الاصطناعي_الخبير.pdf';
+const LASTHOUR = 'ملخص_الساعة_الأخيرة_مهندس_الذكاء_الاصطناعي_الخبير.pdf';
 const MCQ_PER_UNIT = 10;
 
 /* ================= html helpers ================= */
@@ -147,6 +149,7 @@ ar: {
   closingP:'إن كنت مبتدئًا فابدأ بالوحدة التمهيدية 00. اقرأ في كل قسم «الفكرة ببساطة» والتعريفات أولًا، ثم التفاصيل. اقرأ الوحدات بالترتيب، ثم غطِّ القرار في السيناريو التطبيقي وأعد بناءه من المتطلبات. بعدها افتح أسئلة نمط الامتحان، ولا تنتقل حتى تعرف لماذا سقط كل خيار خاطئ.',
   closingSmall:'هذه مادة تحضيرية وليست منهجًا رسميًا صادرًا عن سدايا. ما يخص بنية الامتحان مصدره تقارير المختبَرين، فتحقّق منه في بوابة أذكى X قبل التقديم.',
   downloads:(m, s) => `تفضّل القراءة في PDF؟ <a href="${m}" download>نزّل المذكرة الشاملة</a> أو <a href="${s}" download>مذكرة السيناريوهات</a>.`,
+  summaries:(d, dp, h, hp) => `قبل الامتحان: <a href="${d}">ملخص اليوم الأخير</a> (أقل من ٤ ساعات، <a href="${dp}" download>PDF</a>) و<a href="${h}">ملخص الساعة الأخيرة</a> (٦٠ دقيقة، <a href="${hp}" download>PDF</a>).`,
   // tour scenes
   sc:{
     ch:'المنصة', cover:'الغلاف', coverEyebrow:'منصة تحضير · تمهيد + ١٢ وحدة · ٧ محاور', coverH1:'الامتحان لا يسأل عن التعريف. يسأل عن <mark>القرار الصحيح</mark>.',
@@ -214,6 +217,7 @@ en: {
   closingP:'If you are a beginner, start with the primer, Unit 00. In every section, read “In Plain Terms” and the definitions first, then the detail. Work through the units in order, then cover the decision in the applied scenario and rebuild it from the requirements. After that, open the exam-style questions, and do not move on until you know why each wrong option fails.',
   closingSmall:'This is preparation material, not an official curriculum issued by SDAIA. Information on the exam structure comes from candidates’ reports, so verify it on the official SDAIA badge portal before you apply.',
   downloads:(m, s) => `Prefer reading a PDF? <a href="${m}" download>Download the comprehensive memo</a> or <a href="${s}" download>the scenarios memo</a> (both bilingual).`,
+  summaries:(d, dp, h, hp) => `Before the exam: <a href="${d}">the last-day summary</a> (bilingual, under 4 hours, <a href="${dp}" download>PDF</a>) and <a href="${h}">the last-hour summary</a> (60 minutes, Arabic with English terms, <a href="${hp}" download>PDF</a>).`,
   sc:{
     ch:'Platform', cover:'Cover', coverEyebrow:'Prep platform · Primer + 12 units · 7 domains', coverH1:'The exam does not ask for the definition. It asks for <mark>the right decision</mark>.',
     measured:'What is measured', measuredH2:'Choosing between two reasonable solutions under <mark>four constraints at once</mark>.',
@@ -563,6 +567,7 @@ ${scenesHtml()}
   <p class="small rv" style="--rd:.2s">${t.closingSmall}</p>
   <div class="act rv" style="--rd:.25s"><a class="cta" href="units/${FIRST.key}.html">${arrow}${START}</a></div>
   <p class="downloads rv" style="--rd:.3s">${t.downloads(dl(MEMO, ''), dl(SCEN, ''))}</p>
+  <p class="downloads rv" style="--rd:.35s">${t.summaries(ABASE('')+'summaries/last-day.html', dl(LASTDAY, ''), ABASE('')+'summaries/last-hour.html', dl(LASTHOUR, ''))}</p>
 </div></section>`;
     return page({rel:'index.html', title:`${SERIES} — ${AUTHOR}`, desc:stripBold(guide.about), base:'', body, playerCss:true, playerJs:true, active:'', bodyClass:'home'});
   }
