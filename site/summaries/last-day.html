@@ -108,6 +108,9 @@ p .ei, li .ei { display: block; text-align: left; direction: ltr; margin-top: 1p
 .card > .ei, .box > .ei, td > .ei { display: block; text-align: left; direction: ltr; margin: 1px 0 4px; font-size: 8.7pt; line-height: 1.42; }
 .en-block b { display: block; margin-bottom: 2px; }
 .q > .e { margin: 1px 0 2px; }
+.nums td:first-child{width:30%;word-break:normal;overflow-wrap:normal;hyphens:none}
+.nums td:last-child{overflow-wrap:anywhere}
+.nums bdi{white-space:normal}
 </style>
 </head>
 <body>
@@ -978,7 +981,7 @@ p .ei, li .ei { display: block; text-align: left; direction: ltr; margin-top: 1p
 
 <div class="cols">
 <div class="card"><h4>أرقام في متناول اليد <span class="ei">Numbers to keep at hand</span></h4>
-<table style="margin:2px 0; font-size:8.9pt"><tbody>
+<table class="nums" style="margin:2px 0; font-size:8.9pt; table-layout:fixed; width:100%"><tbody>
 <tr><td>ذاكرة الأوزان<span class="e">Weight memory</span></td><td><bdi dir="ltr">params × bytes (FP16 2 · INT8 1 · INT4 0.5) + overhead + KV</bdi></td></tr>
 <tr><td>النسخ<span class="e">Replicas</span></td><td><bdi dir="ltr">⌈peak ÷ (conc ÷ latency × util)⌉ + 1</bdi></td></tr>
 <tr><td>كمون النموذج<span class="e">LLM latency</span></td><td><bdi dir="ltr">TTFT + N_out × TPOT</bdi></td></tr>
