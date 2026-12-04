@@ -89,7 +89,8 @@ p .ei, li .ei { display: block; text-align: left; direction: ltr; margin-top: 1p
 @media screen {
   html { background: #f4f1e8; }
   body { box-sizing: border-box; max-width: 980px; min-height: 100vh; margin: 0 auto; padding: 36px 44px 72px; background: #fff; box-shadow: 0 0 0 1px #e6dfcd, 0 10px 40px rgba(20,40,75,.06); }
-  td, th { overflow-wrap: anywhere; }
+  td, th { overflow-wrap: break-word; word-break: normal; }
+  td bdi, td .l, td .f { white-space: normal; overflow-wrap: break-word; }
 }
 @media screen and (min-width: 1200px) { body { zoom: 1.1; } }
 @media screen and (max-width: 700px) {
@@ -109,7 +110,7 @@ p .ei, li .ei { display: block; text-align: left; direction: ltr; margin-top: 1p
 .en-block b { display: block; margin-bottom: 2px; }
 .q > .e { margin: 1px 0 2px; }
 .nums td:first-child{width:30%;word-break:normal;overflow-wrap:normal;hyphens:none}
-.nums td:last-child{overflow-wrap:anywhere}
+.nums td:last-child{overflow-wrap:break-word}
 .nums bdi{white-space:normal}
 </style>
 </head>
