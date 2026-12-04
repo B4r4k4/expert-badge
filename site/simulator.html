@@ -209,6 +209,21 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .notes li .ltr{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;border:1.5px solid var(--line);background:var(--surface)}
 .notes li.ok .ltr{background:var(--ok);border-color:var(--ok);color:var(--surface)}
 .notes .t-en{font-size:13.5px}
+/* per-option reasons, shown under each option once the answer is revealed */
+.verdict.top{margin-top:16px;padding:10px 14px;border-radius:10px;background:var(--surface-2);font-weight:600;line-height:1.7}
+.opt .onote{grid-column:2;display:grid;gap:4px;padding:8px 10px;border-radius:8px;font-size:14px;line-height:1.7;background:var(--surface-2);border-inline-start:3px solid var(--line);cursor:text}
+.opt.is-ok .onote,.opt.is-bad .onote{background:var(--surface)}
+.opt .onote .t-en{font-size:13.5px}
+.opt .onote .otag{font-size:12.5px;font-weight:700}
+.opt .onote.ok{border-inline-start-color:var(--ok)} .opt .onote.ok .otag{color:var(--ok)}
+.opt .onote.bad{border-inline-start-color:var(--bad)} .opt .onote.bad .otag{color:var(--bad)}
+.opt .onote .xar{margin-top:4px;padding-top:6px}
+.opt.locked{padding-inline-end:34px}
+.opt.locked.is-bad:has(input:checked){border-color:var(--bad);background:var(--bad-soft)}
+.opt.locked.is-bad:has(input:checked) .ltr{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.opt.locked.is-ok:has(input:checked){border-color:var(--ok);background:var(--ok-soft)}
+.opt.locked.is-ok:has(input:checked) .ltr{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.opt.locked:not(.is-ok):not(.is-bad){opacity:.95}
 .refs{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13.5px}
 .refs li{padding-inline-start:14px;position:relative}
 .refs li::before{content:"";position:absolute;inset-inline-start:0;top:.75em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
@@ -680,26 +695,36 @@ function refItem(r) {
   const link = c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">رابط</a>` : '';
   return `<li><span class="rt" lang="en" dir="ltr">${esc(c.title)}</span><div class="rm"><span lang="en" dir="ltr">${esc(c.issuer || '')}${c.year ? ', ' + esc(c.year) : ''}</span>${link}</div></li>`;
 }
+function noteText(n) {      // the tag above the note already says right/wrong, so drop that prefix
+  const en = String(n.en || '').replace(/^(?:Correct|Wrong)\s*[:\u2014\u2013-]\s*/i, '');
+  return { en: en.charAt(0).toUpperCase() + en.slice(1), ar: String(n.ar || '').replace(/^(?:صحيح|خطأ)\s*[:\uFF1A\u2014\u2013-]\s*/, '') };
+}
+function optNote(q, orig, chosen, browse) {
+  const n = (q.option_notes || [])[orig];
+  if (!n) return '';
+  const right = orig === q.answer, mine = !browse && orig === chosen;
+  const tag = right ? (mine ? "✓ إجابتك — صحيحة" : "✓ هذه هي الإجابة الصحيحة") : (mine ? "✗ إجابتك — خاطئة" : "✗ خيار خاطئ");
+  return `<div class="onote ${right ? 'ok' : 'bad'}${mine ? ' mine' : ''}"><span class="otag">${tag}</span>${xbi(noteText(n))}</div>`;
+}
+function verdictHTML(q, perm, chosen, browse) {
+  const ls = letters(), X = ls[perm.indexOf(q.answer)];
+  let v;
+  if (browse) v = (X => `<span>الإجابة الصحيحة هي <b>${X}</b>. سبب كل خيار مكتوب تحته.</span>`)(X);
+  else if (chosen === undefined) v = (X => `<span class="chip flag">لم تُجب</span><span>الإجابة الصحيحة هي <b>${X}</b>. سبب كل خيار مكتوب تحته.</span>`)(X);
+  else if (chosen === q.answer) v = (X => `<span class="chip ok">✓ إجابة صحيحة</span><span>اخترت <b>${X}</b> وهي الإجابة الصحيحة. سبب كل خيار مكتوب تحته.</span>`)(X);
+  else v = ((Y, X) => `<span class="chip bad">✗ إجابة خاطئة</span><span>اخترت <b>${Y}</b>، والإجابة الصحيحة هي <b>${X}</b>. سبب كل خيار مكتوب تحته.</span>`)(ls[perm.indexOf(chosen)], X);
+  return `<div class="verdict top" role="status">${v}</div>`;
+}
 function explanationHTML(q, perm, chosen, browse) {
-  const ls = letters();
-  const disp = perm.indexOf(q.answer);
-  const st = chosen === undefined ? 'skip' : (chosen === q.answer ? 'ok' : 'bad');
-  const stLbl = browse ? '' : { ok: '<span class="chip ok">إجابة صحيحة</span>', bad: '<span class="chip bad">إجابة خاطئة</span>', skip: '<span class="chip flag">لم تُجب</span>' }[st];
-  const notes = perm.map((orig, i) => {
-    const n = (q.option_notes || [])[orig];
-    return `<li class="${orig === q.answer ? 'ok' : ''}"><span class="ltr">${ls[i]}</span><div>${xbi(n)}</div></li>`;
-  }).join('');
   return `<section class="expl" aria-label="الشرح">
-    <div class="verdict">${stLbl}<span>الإجابة الصحيحة: <b>${ls[disp]}</b></span></div>
-    <div><h5>الشرح · Explanation</h5><div class="body">${xbi(q.explanation)}</div></div>
-    <div><h5>لماذا كل خيار صحيح أو خاطئ · Why each option</h5><ol class="notes">${notes}</ol></div>
+    <div><h5>الشرح الكامل للفكرة · Full explanation</h5><div class="body">${xbi(q.explanation)}</div></div>
     <div><h5>المراجع والمصادر · References</h5><ul class="refs">${(q.refs || []).map(refItem).join('')}</ul></div>
   </section>`;
 }
 // mode: 'exam' (interactive), 'reveal' (answers shown), 'locked' (practice after check)
 function questionHTML(q, perm, chosen, opts) {
   const ls = letters();
-  const reveal = opts.reveal;
+  const reveal = opts.reveal, showEx = reveal && opts.explain !== false;
   const name = 'q_' + q.id.replace(/\W/g, '_');
   const options = perm.map((orig, i) => {
     const o = q.options[orig];
@@ -712,14 +737,15 @@ function questionHTML(q, perm, chosen, opts) {
     const checked = chosen === orig ? ' checked' : '';
     const dis = reveal ? ' disabled' : '';
     return `<label class="${cls}"><input type="radio" name="${name}" value="${orig}" data-orig="${orig}"${checked}${dis}>
-      <span class="ltr">${ls[i]}</span><span class="otx">${bi(o)}</span>${mark}</label>`;
+      <span class="ltr">${ls[i]}</span><span class="otx">${bi(o)}</span>${mark}${showEx ? optNote(q, orig, chosen, opts.browse) : ''}</label>`;
   }).join('');
   const tags = opts.tags ? `<div class="qtags"><span class="chip">${domName(q.domain)}</span>${diffChip(q.difficulty)}<span class="chip">§${esc(q.section)}</span></div>` : '';
   return `${opts.head || ''}${tags ? `<div style="margin-bottom:12px">${tags}</div>` : ''}
     <div class="stem ${QL() === 'both' ? 'both' : ''}">${bi(q.stem)}</div>
     ${renderTable(q.table)}
+    ${showEx ? verdictHTML(q, perm, chosen, opts.browse) : ''}
     <fieldset class="opts" role="radiogroup"><legend>اختر إجابة واحدة</legend>${options}</fieldset>
-    ${reveal && opts.explain !== false ? explanationHTML(q, perm, chosen, opts.browse) : ''}`;
+    ${showEx ? explanationHTML(q, perm, chosen, opts.browse) : ''}`;
 }
 
 /* ---------- views ---------- */
